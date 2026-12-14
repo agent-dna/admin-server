@@ -271,7 +271,7 @@ The middleware ultimately calls the App. Before it does, it asks this endpoint w
 
 The decision runs three checks, all of which must pass:
 
-1. **Whitelist** — the `agent_id` must exist in the `agents` table.
+1. **Safelist** — the `agent_id` must exist in the `agents` table.
 2. **CBAC** — the agent's deployed policy must permit the `action_intent`.
 3. **CoCA** — every layer of the signed delegation chain in `agent_envelope` is re-verified cryptographically (each block's signature is recomputed, not trusted from the embedded flag).
 
@@ -297,12 +297,12 @@ Sample authorized:
 }
 ```
 
-Sample denied (not whitelisted):
+Sample denied (not safelisted):
 
 ```json
 {
   "authorized": false,
-  "message": "Agent '<agent-id>' is not whitelisted"
+  "message": "Agent '<agent-id>' is not safelisted"
 }
 ```
 
@@ -351,9 +351,9 @@ Sample failure (admin not registered):
 }
 ```
 
-### POST `/whitelist/check`
+### POST `/safelist/check`
 
-Checks a batch of actor DIDs (agents, users or tools) in one call. A DID is whitelisted if it is an active agent in `agents`, an active user DID in `user_id`, or an active tool in `tools`. Duplicates are dropped and unknown DIDs are blacklisted. The order of the returned DIDs is not guaranteed.
+Checks a batch of actor DIDs (agents, users or tools) in one call. A DID is safelisted if it is an active agent in `agents`, an active user DID in `user_id`, or an active tool in `tools`. Duplicates are dropped and unknown DIDs are denylisted. The order of the returned DIDs is not guaranteed.
 
 Request type: `application/json`
 
@@ -361,39 +361,39 @@ Request body:
 
 - `dids` (string[]): DIDs to check. Must not be empty (422 otherwise).
 
-Response: `AgentResponse` with `data` set to the DIDs split into `whitelist` and `blacklist`.
+Response: `AgentResponse` with `data` set to the DIDs split into `safelist` and `denylist`.
 
 ```json
 {
   "status": true,
-  "message": "Whitelist status retrieved for 3 actors",
+  "message": "Safelist status retrieved for 3 actors",
   "data": {
-    "whitelist": ["<agent-did>", "<user-did>"],
-    "blacklist": ["<unknown-did>"]
+    "safelist": ["<agent-did>", "<user-did>"],
+    "denylist": ["<unknown-did>"]
   }
 }
 ```
 
 ### PATCH `/users/{email_id}/status_by_email`
 
-Whitelists or blacklists a user by email. Sets `is_active` on the user's row in `users` and on every one of their DIDs in `user_id`, in one transaction.
+Safelists or denylists a user by email. Sets `is_active` on the user's row in `users` and on every one of their DIDs in `user_id`, in one transaction.
 
-DIDs the user registers later (`POST /users`) take the user's current status, so a blacklisted user's new DIDs start blacklisted.
+DIDs the user registers later (`POST /users`) take the user's current status, so a denylisted user's new DIDs start denylisted.
 
-Whitelisting a user this way also re-enables any of their DIDs that were blacklisted individually via `PATCH /users/{user_id}/status`.
+Safelisting a user this way also re-enables any of their DIDs that were denylisted individually via `PATCH /users/{user_id}/status`.
 
 Request type: `application/json`
 
 Request body:
 
-- `is_active` (bool): `true` to whitelist the user, `false` to blacklist them.
+- `is_active` (bool): `true` to safelist the user, `false` to denylist them.
 
 Response: `BaseResponse`, `data` is `true` when the status was updated.
 
 ```json
 {
   "status": true,
-  "message": "user is blacklisted successfully",
+  "message": "user is denylisted successfully",
   "data": true
 }
 ```
@@ -410,9 +410,9 @@ If the email is unknown:
 
 ### POST `/tools/register`
 
-Registers a tool by storing `(tool_id, tool_name)` in the `tools` table. New tools start whitelisted (`is_active` true).
+Registers a tool by storing `(tool_id, tool_name)` in the `tools` table. New tools start safelisted (`is_active` true).
 
-The call is idempotent: registering the same `(tool_id, tool_name)` again succeeds and changes nothing (a blacklisted tool stays blacklisted). Registering a known `tool_id` with a different name fails.
+The call is idempotent: registering the same `(tool_id, tool_name)` again succeeds and changes nothing (a denylisted tool stays denylisted). Registering a known `tool_id` with a different name fails.
 
 Request type: `application/json`
 
@@ -443,20 +443,20 @@ If the tool ID is already registered with a different name:
 
 ### PATCH `/tools/{tool_id}/status`
 
-Whitelists or blacklists a tool by setting its `is_active` flag.
+Safelists or denylists a tool by setting its `is_active` flag.
 
 Request type: `application/json`
 
 Request body:
 
-- `is_active` (bool): `true` to whitelist the tool, `false` to blacklist it.
+- `is_active` (bool): `true` to safelist the tool, `false` to denylist it.
 
 Response: `BaseResponse`, `data` is `null`.
 
 ```json
 {
   "status": true,
-  "message": "tool is blacklisted successfully",
+  "message": "tool is denylisted successfully",
   "data": null
 }
 ```
@@ -473,9 +473,9 @@ If the tool ID is unknown:
 
 ### GET `/tools/{tool_id}/status`
 
-Returns whether a tool is whitelisted. Unknown tool IDs return `false`.
+Returns whether a tool is safelisted. Unknown tool IDs return `false`.
 
-Response: `BaseResponse` with `data` set to the whitelist status.
+Response: `BaseResponse` with `data` set to the safelist status.
 
 ```json
 {

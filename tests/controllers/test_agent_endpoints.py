@@ -5,8 +5,8 @@ POST /agent-admin/v1/update-agent-policies
 POST /agent-admin/v1/agents
 GET  /agent-admin/v1/agents/{did}
 POST /agent-admin/v1/revoke-agent
-POST /agent-admin/v1/whitelist
-GET  /agent-admin/v1/whitelist/{did}
+POST /agent-admin/v1/safelist
+GET  /agent-admin/v1/safelist/{did}
 """
 
 import json
@@ -189,7 +189,7 @@ def test_get_agent_not_found(client, monkeypatch):
 
 @pytest.mark.parametrize(
     "url, is_active",
-    [("/agent-admin/v1/revoke-agent", False), ("/agent-admin/v1/whitelist", True)],
+    [("/agent-admin/v1/revoke-agent", False), ("/agent-admin/v1/safelist", True)],
 )
 def test_set_agent_status(client, monkeypatch, url, is_active):
     set_status = MagicMock(return_value=True)
@@ -201,7 +201,7 @@ def test_set_agent_status(client, monkeypatch, url, is_active):
     set_status.assert_called_once_with(AGENT_ID, is_active)
 
 
-@pytest.mark.parametrize("url", ["/agent-admin/v1/revoke-agent", "/agent-admin/v1/whitelist"])
+@pytest.mark.parametrize("url", ["/agent-admin/v1/revoke-agent", "/agent-admin/v1/safelist"])
 def test_set_agent_status_unknown_agent(client, monkeypatch, url):
     monkeypatch.setattr(services, "set_agent_active_status", MagicMock(return_value=False))
 
@@ -211,11 +211,11 @@ def test_set_agent_status_unknown_agent(client, monkeypatch, url):
     assert "No agent found" in body["message"]
 
 
-def test_check_agent_whitelist(client, monkeypatch):
+def test_check_agent_safelist(client, monkeypatch):
     lookup = MagicMock(return_value=True)
-    monkeypatch.setattr(services, "is_agent_whitelisted", lookup)
+    monkeypatch.setattr(services, "is_agent_safelisted", lookup)
 
-    body = client.get(f"/agent-admin/v1/whitelist/{AGENT_ID}").json()
+    body = client.get(f"/agent-admin/v1/safelist/{AGENT_ID}").json()
 
     assert body["data"] is True
     lookup.assert_called_once_with(AGENT_ID)
@@ -227,8 +227,8 @@ def test_check_agent_whitelist(client, monkeypatch):
         pytest.param("POST", "/agent-admin/v1/agents", None, "get_all_agents", id="list-agents"),
         pytest.param("GET", f"/agent-admin/v1/agents/{AGENT_ID}", None, "get_agent_by_did", id="get-agent"),
         pytest.param("POST", "/agent-admin/v1/revoke-agent", {"agent_id": AGENT_ID}, "set_agent_active_status", id="revoke-agent"),
-        pytest.param("POST", "/agent-admin/v1/whitelist", {"agent_id": AGENT_ID}, "set_agent_active_status", id="whitelist-agent"),
-        pytest.param("GET", f"/agent-admin/v1/whitelist/{AGENT_ID}", None, "is_agent_whitelisted", id="check-whitelist"),
+        pytest.param("POST", "/agent-admin/v1/safelist", {"agent_id": AGENT_ID}, "set_agent_active_status", id="safelist-agent"),
+        pytest.param("GET", f"/agent-admin/v1/safelist/{AGENT_ID}", None, "is_agent_safelisted", id="check-safelist"),
     ],
 )
 def test_db_error_returns_failed_status(client, monkeypatch, method, url, payload, db_function):

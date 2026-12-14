@@ -64,6 +64,6 @@ def test_set_agent_policy_matches_org_and_name(seed):
 
 def test_set_agent_active_status(seed):
     assert db.set_agent_active_status(seed.inactive_agent, True) is True
-    assert db.is_agent_whitelisted(seed.inactive_agent) is True
+    assert db.is_agent_safelisted(seed.inactive_agent) is True
 
     assert db.set_agent_active_status(seed.unknown, True) is False

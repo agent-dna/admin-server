@@ -44,7 +44,7 @@ def test_register_tool_rejects_empty_field(client, field):
     assert response.status_code == 422
 
 
-@pytest.mark.parametrize("is_active, word", [(True, "whitelisted"), (False, "blacklisted")])
+@pytest.mark.parametrize("is_active, word", [(True, "safelisted"), (False, "denylisted")])
 def test_update_tool_status(client, monkeypatch, is_active, word):
     set_status = MagicMock(return_value=True)
     monkeypatch.setattr(services, "set_tool_active_status", set_status)
@@ -66,7 +66,7 @@ def test_update_tool_status_unknown_tool(client, monkeypatch):
 
 def test_get_tool_status(client, monkeypatch):
     lookup = MagicMock(return_value=True)
-    monkeypatch.setattr(services, "is_tool_whitelisted", lookup)
+    monkeypatch.setattr(services, "is_tool_safelisted", lookup)
 
     body = client.get(f"/agent-admin/v1/tools/{TOOL_ID}/status").json()
 
@@ -79,7 +79,7 @@ def test_get_tool_status(client, monkeypatch):
     [
         pytest.param("POST", "/agent-admin/v1/tools/register", REGISTER, "add_tool", id="register-tool"),
         pytest.param("PATCH", f"/agent-admin/v1/tools/{TOOL_ID}/status", {"is_active": True}, "set_tool_active_status", id="update-status"),
-        pytest.param("GET", f"/agent-admin/v1/tools/{TOOL_ID}/status", None, "is_tool_whitelisted", id="get-status"),
+        pytest.param("GET", f"/agent-admin/v1/tools/{TOOL_ID}/status", None, "is_tool_safelisted", id="get-status"),
     ],
 )
 def test_db_error_returns_failed_status(client, monkeypatch, method, url, payload, db_function):

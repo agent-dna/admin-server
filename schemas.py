@@ -32,11 +32,11 @@ class RevokeAgentRequest(BaseModel):
     agent_id: str = Field(..., description="On-chain DID of the agent to revoke")
 
 
-class WhitelistAgentRequest(BaseModel):
-    agent_id: str = Field(..., description="On-chain DID of the agent to whitelist")
+class SafelistAgentRequest(BaseModel):
+    agent_id: str = Field(..., description="On-chain DID of the agent to safelist")
 
 
-class CheckWhitelistRequest(BaseModel):
+class CheckSafelistRequest(BaseModel):
     dids: list[str] = Field(..., min_length=1, description="DIDs of the actors (agents, users or tools) to check")
 
 
@@ -59,7 +59,7 @@ class RegisterToolRequest(BaseModel):
 
 
 class UpdateToolStatusRequest(BaseModel):
-    is_active: bool = Field(..., description="True to whitelist the tool, false to blacklist it")
+    is_active: bool = Field(..., description="True to safelist the tool, false to denylist it")
 
 
 class UpdateUserStatusRequest(BaseModel):
@@ -72,5 +72,5 @@ class UpdateUserStatusRequest(BaseModel):
 class UpdateUserStatusByEmailRequest(BaseModel):
     is_active: bool = Field(
         ...,
-        description="True to whitelist the user and all their user IDs, false to blacklist them",
+        description="True to safelist the user and all their user IDs, false to denylist them",
     )

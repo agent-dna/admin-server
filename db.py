@@ -185,8 +185,8 @@ def get_agent_by_did(did: str) -> dict[str, str] | None:
         "is_active": row[5],
     }
 
-def is_agent_whitelisted(did: str) -> bool:
-    """Return True if the agent is whitelisted (is_active), False otherwise."""
+def is_agent_safelisted(did: str) -> bool:
+    """Return True if the agent is safelisted (is_active), False otherwise."""
     with pool.connection() as conn:
         row = conn.execute(
             "SELECT is_active FROM agents WHERE did = %s",
@@ -197,8 +197,8 @@ def is_agent_whitelisted(did: str) -> bool:
     return row[0]
 
 
-def get_whitelisted_actors(dids: List[str]) -> set[str]:
-    """Return the subset of dids that are whitelisted (is_active), in one query.
+def get_safelisted_actors(dids: List[str]) -> set[str]:
+    """Return the subset of dids that are safelisted (is_active), in one query.
 
     Actors are agents, users and tools, so the agents, user_id and tools tables are checked.
     """
@@ -269,8 +269,8 @@ def _register_user(email: str, api_key: str, user_id: str):
 
     A user (email, api_key) can own several user IDs, so repeat calls with the
     same email and api_key add another user ID to the existing user. A new
-    user ID takes the user's is_active, so a blacklisted user's new IDs start
-    blacklisted.
+    user ID takes the user's is_active, so a denylisted user's new IDs start
+    denylisted.
 
     Raises ValueError if the email is registered with a different api_key,
     the api_key belongs to another email, or the user ID is already registered.
@@ -408,8 +408,8 @@ def add_tool(tool_id: str, tool_name: str) -> None:
         raise ToolConflictError(f"tool with ID '{tool_id}' is already registered as '{row[0]}'")
 
 
-def is_tool_whitelisted(tool_id: str) -> bool:
-    """Return True if the tool is whitelisted (is_active), False otherwise."""
+def is_tool_safelisted(tool_id: str) -> bool:
+    """Return True if the tool is safelisted (is_active), False otherwise."""
     with pool.connection() as conn:
         row = conn.execute(
             "SELECT is_active FROM tools WHERE tool_id = %s",

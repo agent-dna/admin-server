@@ -40,7 +40,7 @@ def test_register_user_conflict(client, monkeypatch):
     assert str(error) in body["message"]
 
 
-@pytest.mark.parametrize("is_active, word", [(True, "whitelisted"), (False, "blacklisted")])
+@pytest.mark.parametrize("is_active, word", [(True, "safelisted"), (False, "denylisted")])
 def test_update_user_status(client, monkeypatch, is_active, word):
     set_status = MagicMock(return_value=True)
     monkeypatch.setattr(services, "_set_user_active_status", set_status)
@@ -51,7 +51,7 @@ def test_update_user_status(client, monkeypatch, is_active, word):
     set_status.assert_called_once_with(USER_ID, is_active)
 
 
-@pytest.mark.parametrize("is_active, word", [(True, "whitelisted"), (False, "blacklisted")])
+@pytest.mark.parametrize("is_active, word", [(True, "safelisted"), (False, "denylisted")])
 def test_update_user_status_by_email(client, monkeypatch, is_active, word):
     set_status = MagicMock(return_value=True)
     monkeypatch.setattr(services, "_set_user_active_status_by_email", set_status)

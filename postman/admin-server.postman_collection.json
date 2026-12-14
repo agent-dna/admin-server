@@ -373,14 +373,14 @@
       ]
     },
     {
-      "name": "Check Agent Whitelist",
+      "name": "Check Agent Safelist",
       "request": {
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{base_url}}/agent-admin/v1/whitelist/{{did}}",
+          "raw": "{{base_url}}/agent-admin/v1/safelist/{{did}}",
           "host": ["{{base_url}}"],
-          "path": ["agent-admin", "v1", "whitelist", "{{did}}"]
+          "path": ["agent-admin", "v1", "safelist", "{{did}}"]
         },
         "description": "Fetches a single agent by its DID, including the full policy text. Set the `did` collection variable to the agent's DID."
       },
@@ -391,9 +391,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/agent-admin/v1/whitelist/{{did}}",
+              "raw": "{{base_url}}/agent-admin/v1/safelist/{{did}}",
               "host": ["{{base_url}}"],
-              "path": ["agent-admin", "v1", "whitelist", "{{did}}"]
+              "path": ["agent-admin", "v1", "safelist", "{{did}}"]
             }
           },
           "status": "OK",
@@ -408,9 +408,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/agent-admin/v1/whitelist/{{did}}",
+              "raw": "{{base_url}}/agent-admin/v1/safelist/{{did}}",
               "host": ["{{base_url}}"],
-              "path": ["agent-admin", "v1", "whitelist", "{{did}}"]
+              "path": ["agent-admin", "v1", "safelist", "{{did}}"]
             }
           },
           "status": "OK",
@@ -422,14 +422,14 @@
       ]
     },
     {
-      "name": "Check Actors Whitelist",
+      "name": "Check Actors Safelist",
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": {
-          "raw": "{{base_url}}/agent-admin/v1/whitelist/check",
+          "raw": "{{base_url}}/agent-admin/v1/safelist/check",
           "host": ["{{base_url}}"],
-          "path": ["agent-admin", "v1", "whitelist", "check"]
+          "path": ["agent-admin", "v1", "safelist", "check"]
         },
         "body": {
           "mode": "raw",
@@ -438,7 +438,7 @@
             "raw": { "language": "json" }
           }
         },
-        "description": "Checks a batch of actor DIDs (agents, users or tools) in one call. Returns the DIDs split into `whitelist` and `blacklist`. Duplicates are dropped and unknown DIDs are blacklisted. The order of the returned DIDs is not guaranteed. An empty `dids` list is rejected with 422."
+        "description": "Checks a batch of actor DIDs (agents, users or tools) in one call. Returns the DIDs split into `safelist` and `denylist`. Duplicates are dropped and unknown DIDs are denylisted. The order of the returned DIDs is not guaranteed. An empty `dids` list is rejected with 422."
       },
       "response": [
         {
@@ -447,9 +447,9 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": {
-              "raw": "{{base_url}}/agent-admin/v1/whitelist/check",
+              "raw": "{{base_url}}/agent-admin/v1/safelist/check",
               "host": ["{{base_url}}"],
-              "path": ["agent-admin", "v1", "whitelist", "check"]
+              "path": ["agent-admin", "v1", "safelist", "check"]
             },
             "body": {
               "mode": "raw",
@@ -463,7 +463,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"Whitelist status retrieved for 2 actors\",\n  \"data\": {\n    \"whitelist\": [\n      \"<agent-did>\"\n    ],\n    \"blacklist\": [\n      \"<user-did>\"\n    ]\n  }\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"Safelist status retrieved for 2 actors\",\n  \"data\": {\n    \"safelist\": [\n      \"<agent-did>\"\n    ],\n    \"denylist\": [\n      \"<user-did>\"\n    ]\n  }\n}"
         }
       ]
     },
@@ -484,7 +484,7 @@
             "raw": { "language": "json" }
           }
         },
-        "description": "Whitelists (`is_active: true`) or blacklists (`is_active: false`) a user by email. Sets `is_active` on the user and on all of their DIDs in one transaction. DIDs registered later take the user's current status. Unknown emails return `status: false`."
+        "description": "Safelists (`is_active: true`) or denylists (`is_active: false`) a user by email. Sets `is_active` on the user and on all of their DIDs in one transaction. DIDs registered later take the user's current status. Unknown emails return `status: false`."
       },
       "response": [
         {
@@ -509,7 +509,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"user is blacklisted successfully\",\n  \"data\": true\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"user is denylisted successfully\",\n  \"data\": true\n}"
         },
         {
           "name": "Not Found",
@@ -554,7 +554,7 @@
             "raw": { "language": "json" }
           }
         },
-        "description": "Registers a tool by storing its ID (DID) and name in the `tools` table. New tools start whitelisted. Idempotent: the same ID and name again is a no-op; the same ID with a different name fails. An empty `tool_id` or `tool_name` is rejected with 422."
+        "description": "Registers a tool by storing its ID (DID) and name in the `tools` table. New tools start safelisted. Idempotent: the same ID and name again is a no-op; the same ID with a different name fails. An empty `tool_id` or `tool_name` is rejected with 422."
       },
       "response": [
         {
@@ -624,7 +624,7 @@
             "raw": { "language": "json" }
           }
         },
-        "description": "Whitelists (`is_active: true`) or blacklists (`is_active: false`) a tool. Unknown tool IDs return `status: false`."
+        "description": "Safelists (`is_active: true`) or denylists (`is_active: false`) a tool. Unknown tool IDs return `status: false`."
       },
       "response": [
         {
@@ -649,7 +649,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"tool is blacklisted successfully\",\n  \"data\": null\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"tool is denylisted successfully\",\n  \"data\": null\n}"
         },
         {
           "name": "Not Found",
@@ -687,7 +687,7 @@
           "host": ["{{base_url}}"],
           "path": ["agent-admin", "v1", "tools", "<tool-did>", "status"]
         },
-        "description": "Returns whether a tool is whitelisted (`data` is true or false). Unknown tool IDs return false."
+        "description": "Returns whether a tool is safelisted (`data` is true or false). Unknown tool IDs return false."
       },
       "response": [
         {

@@ -14,8 +14,8 @@ from schemas import (
     LoginRequest,
     UpdatePasswordRequest,
     RevokeAgentRequest,
-    WhitelistAgentRequest,
-    CheckWhitelistRequest,
+    SafelistAgentRequest,
+    CheckSafelistRequest,
     RegisterUserRequest,
     UpdateUserStatusRequest,
     UpdateUserStatusByEmailRequest,
@@ -33,16 +33,16 @@ from services import (
     list_agents,
     get_agent,
     login,
-    agent_whitelist,
-    actors_whitelist,
-    whitelist_agent,
+    agent_safelist,
+    actors_safelist,
+    safelist_agent,
     register_user,
     update_user_status,
     update_user_status_by_email,
     get_user_status,
     get_users,
     register_tool,
-    tool_whitelist,
+    tool_safelist,
     update_tool_status,
 )
 
@@ -126,9 +126,9 @@ async def revoke_agent_endpoint(payload: RevokeAgentRequest) -> AgentResponse:
     return AgentResponse(status=status, message=message, data=None)
 
 
-@app.post("/agent-admin/v1/whitelist", response_model=AgentResponse)
-async def whitelist_agent_endpoint(payload: WhitelistAgentRequest) -> AgentResponse:
-    status, message = await whitelist_agent(payload.agent_id)
+@app.post("/agent-admin/v1/safelist", response_model=AgentResponse)
+async def safelist_agent_endpoint(payload: SafelistAgentRequest) -> AgentResponse:
+    status, message = await safelist_agent(payload.agent_id)
     return AgentResponse(status=status, message=message, data=None)
 
 
@@ -146,15 +146,15 @@ async def update_agent_policies_endpoint(
     return AgentResponse(status=status, message=message, data=None)
 
 
-@app.get("/agent-admin/v1/whitelist/{did}", response_model=AgentResponse)
-async def check_agent_whitelist(did: str) -> AgentResponse:
-    status, message, is_whitelisted = await agent_whitelist(did)
-    return AgentResponse(status=status, message=message, data=is_whitelisted)
+@app.get("/agent-admin/v1/safelist/{did}", response_model=AgentResponse)
+async def check_agent_safelist(did: str) -> AgentResponse:
+    status, message, is_safelisted = await agent_safelist(did)
+    return AgentResponse(status=status, message=message, data=is_safelisted)
 
 
-@app.post("/agent-admin/v1/whitelist/check", response_model=AgentResponse)
-async def check_actors_whitelist(payload: CheckWhitelistRequest) -> AgentResponse:
-    status, message, result = await actors_whitelist(payload.dids)
+@app.post("/agent-admin/v1/safelist/check", response_model=AgentResponse)
+async def check_actors_safelist(payload: CheckSafelistRequest) -> AgentResponse:
+    status, message, result = await actors_safelist(payload.dids)
     return AgentResponse(status=status, message=message, data=result)
 
 
@@ -207,8 +207,8 @@ async def update_tool_status_endpoint(tool_id: str, payload: UpdateToolStatusReq
 
 @app.get("/agent-admin/v1/tools/{tool_id}/status", response_model=BaseResponse)
 async def get_tool_status_endpoint(tool_id: str) -> BaseResponse:
-    status, message, is_whitelisted = await tool_whitelist(tool_id)
-    return BaseResponse(status=status, message=message, data=is_whitelisted)
+    status, message, is_safelisted = await tool_safelist(tool_id)
+    return BaseResponse(status=status, message=message, data=is_safelisted)
 
 
 if __name__ == "__main__":
