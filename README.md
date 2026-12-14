@@ -40,6 +40,7 @@ State lives in **Postgres** (`admin` and `agents` tables); there is no JSON/file
    - `AGENTDNA_API_KEY`: API key passed to the AgentDNA SDK.
    - `AGENTDNA_CHAIN_URL`: chain URL passed to the AgentDNA SDK.
    - `DATABASE_URL`: PostgreSQL connection string, e.g. `postgresql://postgres:postgres@localhost:5432/admin_server`.
+   - `SERVICE_API_KEY`: shared secret that callers must send on every request (see [Authentication](#authentication)). Must be at least 64 characters; the server refuses to start otherwise. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(96))"`.
    - `JWT_SECRET`: secret used to sign login JWTs (HS256). Must be a long, random string of at least 32 bytes of entropy. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. **Tokens signed with an empty/weak secret can be forged.**
    - `JWT_EXPIRY_MINUTES`: token lifetime in minutes. Defaults to `60`.
 
@@ -66,6 +67,22 @@ docker compose up --build
 ```
 
 Compose reads `AGENTDNA_API_KEY` / `AGENTDNA_CHAIN_URL` / `JWT_SECRET` etc. from your host `.env` and points the server's `DATABASE_URL` at the bundled database automatically. Note: if your Rubix chain runs on the host, set `AGENTDNA_CHAIN_URL` to `http://host.docker.internal:<port>` (a `localhost` URL won't resolve from inside the container).
+
+## Authentication
+
+Every endpoint requires the shared service key in the `X-Service-Key` header:
+
+```bash
+curl http://localhost:8000/agent-admin/v1/users -H "X-Service-Key: $SERVICE_API_KEY"
+```
+
+A missing or wrong key returns HTTP 401 with `{"detail": "Invalid or missing service key"}`.
+
+- Give the key only to trusted backend services. Never put it in browser code or anything shipped to users.
+- Use HTTPS outside local development, since the key is sent with each request.
+- There is one key at a time: to rotate it, change `SERVICE_API_KEY` here and in every calling service, then restart them.
+
+The auto-generated docs (`/docs`, `/redoc`, `/openapi.json`) load without the key. Use **Authorize** in `/docs` to enter the key before trying a request.
 
 ## Endpoints
 
@@ -482,7 +499,7 @@ Docker must be running: DB tests start a throwaway Postgres container via [testc
 - `schemas.py`: Pydantic request and response models
 - `services.py`: business logic for admins, agents, policies, login, and authorization
 - `db.py`: Postgres connection pool, schema, and queries
-- `security.py`: bcrypt password hashing and JWT creation
+- `security.py`: service key check, bcrypt password hashing and JWT creation
 - `recovery.py`: write-ahead reconciliation journal for chain → Postgres writes
 - `config.py`: loads settings from the `.env` file
 - `Dockerfile` / `docker-compose.yml`: containerized server + bundled Postgres
@@ -501,5 +518,6 @@ Import these files into Postman:
 
 Notes:
 
+- Set `service_api_key` in the environment to your `SERVICE_API_KEY`; the collection sends it on every request.
 - For multipart requests (`create-agent`, `update-agent-policies`), set the `policy` form field to a file from your disk before sending.
 - The **Login** request saves the returned JWT into the `jwt_token` collection variable via a test script, so you can reference `{{jwt_token}}` in later requests once auth enforcement is added.
