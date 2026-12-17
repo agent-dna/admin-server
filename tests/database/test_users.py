@@ -31,7 +31,7 @@ def test_register_user_adds_id_to_existing_user(seed, test_pool):
     assert (NEW_ID, seed.user_email, True) in ids
 
 
-def test_register_user_for_blacklisted_user_adds_inactive_id(seed, test_pool):
+def test_register_user_for_denylisted_user_adds_inactive_id(seed, test_pool):
     db._register_user(seed.blocked_user_email, seed.blocked_user_api_key, NEW_ID)
 
     _, ids = _rows(test_pool)
@@ -75,7 +75,7 @@ def test_set_user_active_status(seed):
 def test_set_user_active_status_by_email(seed, test_pool):
     assert db._set_user_active_status_by_email(seed.user_email, False) is True
 
-    # The user and all of their DIDs are blacklisted; the other user is untouched.
+    # The user and all of their DIDs are denylisted; the other user is untouched.
     assert _rows(test_pool) == (
         [
             (seed.blocked_user_email, seed.blocked_user_api_key, False),

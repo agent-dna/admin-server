@@ -20,15 +20,15 @@ from db import (
     set_agent_policy,
     set_agent_active_status,
     update_admin_password,
-    is_agent_whitelisted,
-    get_whitelisted_actors,
+    is_agent_safelisted,
+    get_safelisted_actors,
     _register_user,
     _set_user_active_status,
     _set_user_active_status_by_email,
     _get_user_active_status,
     _get_all_users,
     add_tool,
-    is_tool_whitelisted,
+    is_tool_safelisted,
     set_tool_active_status,
 )
 from recovery import journal, clear
@@ -214,16 +214,16 @@ async def revoke_agent(agent_id: str) -> tuple[bool, str]:
     return True, f"Agent '{agent_id}' revoked successfully"
 
 
-async def whitelist_agent(agent_id: str) -> tuple[bool, str]:
+async def safelist_agent(agent_id: str) -> tuple[bool, str]:
     try:
-        whitelisted = set_agent_active_status(agent_id, True)
+        safelisted = set_agent_active_status(agent_id, True)
     except Exception as exc:
-        return False, f"Failed to whitelist agent: {exc}"
+        return False, f"Failed to safelist agent: {exc}"
 
-    if not whitelisted:
+    if not safelisted:
         return False, f"No agent found with did '{agent_id}'"
 
-    return True, f"Agent '{agent_id}' whitelisted successfully"
+    return True, f"Agent '{agent_id}' safelisted successfully"
 
 
 async def update_agent_policies(
@@ -309,27 +309,27 @@ async def get_agent(did: str) -> tuple[bool, str, dict[str, str] | None]:
     return True, "Agent retrieved", agent
 
 
-async def agent_whitelist(agent_id: str) -> tuple[bool, str, bool]:
+async def agent_safelist(agent_id: str) -> tuple[bool, str, bool]:
     try:
-        is_whitelisted = is_agent_whitelisted(agent_id)
+        is_safelisted = is_agent_safelisted(agent_id)
     except Exception as exc:
         return False, f"Failed to fetch agent {agent_id} : {exc}", False
-    return True, f"Agent {agent_id} whitelist status retrieved", is_whitelisted
+    return True, f"Agent {agent_id} safelist status retrieved", is_safelisted
 
 
-async def actors_whitelist(dids: List[str]) -> tuple[bool, str, dict]:
-    # Unknown DIDs count as blacklisted, same as the single-DID check.
+async def actors_safelist(dids: List[str]) -> tuple[bool, str, dict]:
+    # Unknown DIDs count as denylisted, same as the single-DID check.
     unique_dids = list(set(dids))
     try:
-        whitelisted = get_whitelisted_actors(unique_dids)
+        safelisted = get_safelisted_actors(unique_dids)
     except Exception as exc:
-        return False, f"Failed to fetch whitelist status: {exc}", {"whitelist": [], "blacklist": []}
+        return False, f"Failed to fetch safelist status: {exc}", {"safelist": [], "denylist": []}
 
     result = {
-        "whitelist": [did for did in unique_dids if did in whitelisted],
-        "blacklist": [did for did in unique_dids if did not in whitelisted],
+        "safelist": [did for did in unique_dids if did in safelisted],
+        "denylist": [did for did in unique_dids if did not in safelisted],
     }
-    return True, f"Whitelist status retrieved for {len(unique_dids)} actors", result
+    return True, f"Safelist status retrieved for {len(unique_dids)} actors", result
 
 
 async def register_user(user_id: str, email_id: str, api_key: str) -> tuple[bool, str]:
@@ -347,7 +347,7 @@ async def update_user_status(user_id: str, is_active: bool) -> tuple[bool, str, 
     except Exception as exc:
         return False, f"failed to set user status: {exc}", False
 
-    result_str = "blacklisted" if not is_active else "whitelisted" 
+    result_str = "denylisted" if not is_active else "safelisted" 
 
     return True, f"user is {result_str} successfully", user_status
 
@@ -361,7 +361,7 @@ async def update_user_status_by_email(email: str, is_active: bool) -> tuple[bool
     if not updated:
         return False, f"no user found with email '{email}'", False
 
-    result_str = "blacklisted" if not is_active else "whitelisted"
+    result_str = "denylisted" if not is_active else "safelisted"
 
     return True, f"user is {result_str} successfully", True
 
@@ -396,13 +396,13 @@ async def register_tool(tool_id: str, tool_name: str) -> tuple[bool, str]:
     return True, f"tool '{tool_name}' registered successfully"
 
 
-async def tool_whitelist(tool_id: str) -> tuple[bool, str, bool]:
+async def tool_safelist(tool_id: str) -> tuple[bool, str, bool]:
     try:
-        is_whitelisted = is_tool_whitelisted(tool_id)
+        is_safelisted = is_tool_safelisted(tool_id)
     except Exception as exc:
         return False, f"failed to get tool status: {exc}", False
 
-    return True, "tool status fetched successfully", is_whitelisted
+    return True, "tool status fetched successfully", is_safelisted
 
 
 async def update_tool_status(tool_id: str, is_active: bool) -> tuple[bool, str]:
@@ -414,5 +414,5 @@ async def update_tool_status(tool_id: str, is_active: bool) -> tuple[bool, str]:
     if not updated:
         return False, f"no tool found with ID '{tool_id}'"
 
-    result_str = "whitelisted" if is_active else "blacklisted"
+    result_str = "safelisted" if is_active else "denylisted"
     return True, f"tool is {result_str} successfully"

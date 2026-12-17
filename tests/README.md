@@ -38,9 +38,9 @@ Test file names must be unique across folders.
 |---|---|
 | `admin_did`, `admin_username`, `admin_org`, `admin_email`, `admin_password_hash` | One admin in `admin` |
 | `active_agent` / `inactive_agent` (+ `_name`) | Agents in `agents`, `is_active` true / false; both in `admin_org`, deployed by `admin_did`, with `agent_policy` |
-| `user_email`, `user_api_key` | One whitelisted user in `users` |
+| `user_email`, `user_api_key` | One safelisted user in `users` |
 | `active_user` / `inactive_user` | That user's DIDs in `user_id`, `is_active` true / false |
-| `blocked_user_email`, `blocked_user_api_key`, `blocked_user` | A blacklisted user (`users.is_active` false) and their one DID, also inactive |
+| `blocked_user_email`, `blocked_user_api_key`, `blocked_user` | A denylisted user (`users.is_active` false) and their one DID, also inactive |
 | `active_tool` / `inactive_tool` (+ `_name`) | Tools in `tools`, `is_active` true / false |
 | `unknown` | A DID that isn't in any table |
 
@@ -92,9 +92,9 @@ AgentDNA and DB functions are mocked. Policy files and recovery journal entries 
 | `test_update_agent_policies_unregistered_admin` | Fails before calling AgentDNA |
 | `test_update_agent_policies_chain_failure_skips_db` | AgentDNA failure leaves the DB untouched |
 | `test_list_agents` / `test_get_agent` / `test_get_agent_not_found` | Read endpoints return the DB result; unknown DID gives `status: false` |
-| `test_set_agent_status[revoke-agent\|whitelist]` | Revoke sets `is_active` false, whitelist sets it true |
+| `test_set_agent_status[revoke-agent\|safelist]` | Revoke sets `is_active` false, safelist sets it true |
 | `test_set_agent_status_unknown_agent[...]` | Unknown agent returns `status: false` |
-| `test_check_agent_whitelist` | `GET /whitelist/{did}` returns the agent's whitelist status |
+| `test_check_agent_safelist` | `GET /safelist/{did}` returns the agent's safelist status |
 
 #### User endpoints
 
@@ -102,8 +102,8 @@ AgentDNA and DB functions are mocked. Policy files and recovery journal entries 
 |---|---|
 | `test_register_user_passes_fields_in_order` | `_register_user` gets `(email, api_key, user_id)` in that order |
 | `test_register_user_conflict` | A registration conflict returns `status: false` with the reason |
-| `test_update_user_status[True\|False]` | Sets the flag; message says whitelisted / blacklisted |
-| `test_update_user_status_by_email[True\|False]` | Sets the user's status by email; message says whitelisted / blacklisted |
+| `test_update_user_status[True\|False]` | Sets the flag; message says safelisted / denylisted |
+| `test_update_user_status_by_email[True\|False]` | Sets the user's status by email; message says safelisted / denylisted |
 | `test_update_user_status_by_email_unknown_email` | Unknown email returns `status: false` |
 | `test_get_user_status` | Returns the user DID's status |
 | `test_list_users[some\|none]` | Returns the list; empty list says "no users found" |
@@ -117,17 +117,17 @@ Covers `POST /agent-admin/v1/tools/register` and `PATCH` / `GET /agent-admin/v1/
 | `test_register_tool_stores_tool` | `add_tool` gets `(tool_id, tool_name)`; success message names the tool |
 | `test_register_tool_conflict` | A conflict (tool ID registered with another name) returns `status: false` with the reason |
 | `test_register_tool_rejects_empty_field[tool_id\|tool_name]` | An empty ID or name is rejected with 422 |
-| `test_update_tool_status[True\|False]` | Sets the flag; message says whitelisted / blacklisted |
+| `test_update_tool_status[True\|False]` | Sets the flag; message says safelisted / denylisted |
 | `test_update_tool_status_unknown_tool` | Unknown tool ID returns `status: false` |
-| `test_get_tool_status` | Returns the tool's whitelist status |
+| `test_get_tool_status` | Returns the tool's safelist status |
 
-#### Batch whitelist check
+#### Batch safelist check
 
-Covers `POST /agent-admin/v1/whitelist/check`.
+Covers `POST /agent-admin/v1/safelist/check`.
 
 | Test | Checks |
 |---|---|
-| `test_splits_dids_into_whitelist_and_blacklist` | DIDs are split into `whitelist` / `blacklist`; duplicates dropped, unknown DIDs blacklisted (order not checked) |
+| `test_splits_dids_into_safelist_and_denylist` | DIDs are split into `safelist` / `denylist`; duplicates dropped, unknown DIDs denylisted (order not checked) |
 | `test_db_error_returns_failed_status` | A DB failure returns `status: false` with empty lists |
 | `test_rejects_empty_did_list` | An empty `dids` list is rejected with 422 |
 
@@ -160,7 +160,7 @@ Covers `POST /agent-admin/v1/whitelist/check`.
 |---|---|
 | `test_register_user_creates_user_and_id` | First registration creates the user and an active user DID |
 | `test_register_user_adds_id_to_existing_user` | Same email + API key adds another DID |
-| `test_register_user_for_blacklisted_user_adds_inactive_id` | A new DID for a blacklisted user is stored inactive |
+| `test_register_user_for_denylisted_user_adds_inactive_id` | A new DID for a denylisted user is stored inactive |
 | `test_register_user_rejects_conflicts_without_writing[...]` | Different API key, API key of another email, or duplicate DID raises `ValueError` and writes nothing |
 | `test_get_user_active_status[active\|inactive\|unknown]` | `True` / `False` / `False` |
 | `test_set_user_active_status` | Flips `is_active`; unknown DID → `False` |
@@ -172,14 +172,14 @@ Covers `POST /agent-admin/v1/whitelist/check`.
 | Test | Checks |
 |---|---|
 | `test_add_tool_stores_active_tool` | Stores the ID and name; new tools start active |
-| `test_add_tool_ignores_same_id_and_name` | Re-registering the same ID and name is a no-op (a blacklisted tool stays blacklisted) |
+| `test_add_tool_ignores_same_id_and_name` | Re-registering the same ID and name is a no-op (a denylisted tool stays denylisted) |
 | `test_add_tool_rejects_same_id_with_new_name` | Raises `ToolConflictError` and leaves the existing tool unchanged |
-| `test_is_tool_whitelisted[active\|inactive\|unknown]` | `True` / `False` / `False` |
+| `test_is_tool_safelisted[active\|inactive\|unknown]` | `True` / `False` / `False` |
 | `test_set_tool_active_status` | Flips `is_active`; unknown tool ID → `False` |
 
-#### Whitelist
+#### Safelist
 
 | Test | Checks |
 |---|---|
-| `test_is_agent_whitelisted[active\|inactive\|unknown]` | `True` / `False` / `False` |
-| `test_get_whitelisted_actors_checks_agents_users_and_tools` | Returns active DIDs from `agents`, `user_id` and `tools`; inactive and unknown DIDs are excluded |
+| `test_is_agent_safelisted[active\|inactive\|unknown]` | `True` / `False` / `False` |
+| `test_get_safelisted_actors_checks_agents_users_and_tools` | Returns active DIDs from `agents`, `user_id` and `tools`; inactive and unknown DIDs are excluded |

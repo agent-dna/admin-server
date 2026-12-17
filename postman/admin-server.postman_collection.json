@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Admin Server",
-    "description": "Postman collection for the Admin Server endpoints. Manages admins, agents, their policy files, and authorization decisions.",
+    "description": "Postman collection for the Admin Server endpoints. Manages admins, agents and their policies, users, tools, and the safelist.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_postman_id": "a1f1c5d0-1d4f-4a4e-9b1d-admin-server-0001"
   },
@@ -21,7 +21,9 @@
     { "key": "agent_name", "value": "agent-a", "type": "string" },
     { "key": "username", "value": "admin-user", "type": "string" },
     { "key": "password", "value": "S3cure-pass!", "type": "string" },
+    { "key": "email", "value": "admin@example.com", "type": "string" },
     { "key": "did", "value": "", "type": "string" },
+    { "key": "user_id", "value": "", "type": "string" },
     { "key": "agent_id", "value": "", "type": "string" },
     { "key": "jwt_token", "value": "", "type": "string" }
   ],
@@ -40,10 +42,10 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{ \"username\": \"{{username}}\", \"org\": \"{{org_id}}\", \"password\": \"{{password}}\" }",
+          "raw": "{ \"username\": \"{{username}}\", \"org\": \"{{org_id}}\", \"email\": \"{{email}}\", \"password\": \"{{password}}\" }",
           "options": { "raw": { "language": "json" } }
         },
-        "description": "Registers an admin: initializes a Rubix signer and stores (did, username, org, bcrypt-hashed password) in the `admin` table. On success, `message` contains the admin's DID (IPFS CID v1) and `data` is null."
+        "description": "Registers an admin: initializes a Rubix signer and stores (did, username, org, email, bcrypt-hashed password) in the `admin` table. On success, `message` contains the admin's DID (IPFS CID v1) and `data` is null."
       },
       "response": [
         {
@@ -56,7 +58,7 @@
               "host": ["{{base_url}}"],
               "path": ["agent-admin", "v1", "register-admin"]
             },
-            "body": { "mode": "raw", "raw": "{ \"username\": \"admin-user\", \"org\": \"org-1\", \"password\": \"S3cure-pass!\" }" }
+            "body": { "mode": "raw", "raw": "{ \"username\": \"admin-user\", \"org\": \"org-1\", \"email\": \"admin@example.com\", \"password\": \"S3cure-pass!\" }" }
           },
           "status": "OK",
           "code": 200,
@@ -74,7 +76,7 @@
               "host": ["{{base_url}}"],
               "path": ["agent-admin", "v1", "register-admin"]
             },
-            "body": { "mode": "raw", "raw": "{ \"username\": \"admin-user\", \"org\": \"org-1\", \"password\": \"S3cure-pass!\" }" }
+            "body": { "mode": "raw", "raw": "{ \"username\": \"admin-user\", \"org\": \"org-1\", \"email\": \"admin@example.com\", \"password\": \"S3cure-pass!\" }" }
           },
           "status": "OK",
           "code": 200,
@@ -158,6 +160,125 @@
       ]
     },
     {
+      "name": "Update Password",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/agent-admin/v1/update-password",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "agent-admin",
+            "v1",
+            "update-password"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"new_password\": \"N3w-pass!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Replaces an admin's password. The current password is not checked, so callers must verify that the request comes from that admin."
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/update-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "update-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"new_password\": \"N3w-pass!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"Password updated successfully\",\n  \"data\": null\n}"
+        },
+        {
+          "name": "Not Found",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/update-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "update-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"new_password\": \"N3w-pass!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": false,\n  \"message\": \"No admin found with username 'admin-user'\",\n  \"data\": null\n}"
+        }
+      ]
+    },
+    {
       "name": "Create Agent",
       "request": {
         "method": "POST",
@@ -173,10 +294,11 @@
             { "key": "policy", "type": "file", "src": [], "description": "Policy file to upload (any file type)." },
             { "key": "creator_did", "type": "text", "value": "{{creator_did}}", "description": "DID of the admin creating the agent (must be registered)." },
             { "key": "org_id", "type": "text", "value": "{{org_id}}", "description": "Organization ID the agent belongs to." },
-            { "key": "agent_name", "type": "text", "value": "{{agent_name}}", "description": "Name of the agent to create." }
+            { "key": "agent_name", "type": "text", "value": "{{agent_name}}", "description": "Name of the agent to create." },
+            { "key": "agent_id", "type": "text", "value": "{{agent_id}}", "description": "DID of the agent." }
           ]
         },
-        "description": "Creates a new agent: stores its policy file under a UUID-suffixed filename, deploys the agent NFT via AgentDNA, and records the agent in the `agents` table. The on-chain deploy is the commit point; if the deploy succeeds but the DB write fails, the response is still status:true and the write is journaled for reconciliation on the next startup."
+        "description": "Creates a new agent: stores its policy file under a UUID-suffixed filename, creates the agent card via AgentDNA, and records the agent in the `agents` table. Creating the agent card is the commit point; if it succeeds but the DB write fails, the response is still status:true and the write is journaled for reconciliation on the next startup."
       },
       "response": [
         {
@@ -194,7 +316,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"Agent 'agent-a' created successfully\",\n  \"agent_id\": \"<nft-id>\",\n  \"agent_did\": \"<agent-did>\"\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"Agent 'agent-a' created successfully\",\n  \"agent_id\": \"<agent-did>\",\n  \"agent_card_id\": \"<agent-card-id>\"\n}"
         },
         {
           "name": "Admin Not Registered",
@@ -211,7 +333,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": false,\n  \"message\": \"Admin 'bafybeic...' is not registered locally. Try requesting registration of admin again.\",\n  \"agent_id\": null,\n  \"agent_did\": null\n}"
+          "body": "{\n  \"status\": false,\n  \"message\": \"Admin 'bafybeic...' is not registered locally. Try requesting registration of admin again.\",\n  \"agent_id\": \"\",\n  \"agent_card_id\": \"\"\n}"
         },
         {
           "name": "Missing Field",
@@ -260,7 +382,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"Retrieved 1 agent(s)\",\n  \"data\": [\n    {\n      \"did\": \"<agent-did>\",\n      \"agent_name\": \"agent-a\",\n      \"org_id\": \"org-1\",\n      \"deployer_did\": \"<admin-did>\"\n    }\n  ]\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"Retrieved 1 agent(s)\",\n  \"data\": [\n    {\n      \"did\": \"<agent-did>\",\n      \"agent_name\": \"agent-a\",\n      \"org_id\": \"org-1\",\n      \"deployer_did\": \"<admin-did>\",\n      \"is_active\": true\n    }\n  ]\n}"
         }
       ]
     },
@@ -292,7 +414,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"Agent retrieved\",\n  \"data\": {\n    \"did\": \"<agent-did>\",\n    \"agent_name\": \"agent-a\",\n    \"org_id\": \"org-1\",\n    \"deployer_did\": \"<admin-did>\",\n    \"policy\": \"<full policy text>\"\n  }\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"Agent retrieved\",\n  \"data\": {\n    \"did\": \"<agent-did>\",\n    \"agent_name\": \"agent-a\",\n    \"org_id\": \"org-1\",\n    \"deployer_did\": \"<admin-did>\",\n    \"policy\": \"<full policy text>\",\n    \"is_active\": true\n  }\n}"
         },
         {
           "name": "Not Found",
@@ -330,10 +452,10 @@
             { "key": "creator_did", "type": "text", "value": "{{creator_did}}", "description": "DID of the admin updating the agent (must be registered)." },
             { "key": "org_id", "type": "text", "value": "{{org_id}}", "description": "Organization ID the agent belongs to." },
             { "key": "agent_name", "type": "text", "value": "{{agent_name}}", "description": "Name of the agent whose policy is being updated." },
-            { "key": "agent_id", "type": "text", "value": "{{agent_id}}", "description": "On-chain NFT id of the agent (returned by /create-agent)." }
+            { "key": "agent_id", "type": "text", "value": "{{agent_id}}", "description": "DID of the agent." }
           ]
         },
-        "description": "Stores a new policy file (UUID-suffixed) for an existing agent, pushes the update to AgentDNA via update_agent_policy(agent_id, ...), and updates the stored policy in the `agents` table (matched by org_id + agent_name). Fails if the caller's creator_did isn't a registered admin or if the AgentDNA update call fails."
+        "description": "Stores a new policy file (UUID-suffixed) for an existing agent, pushes the update to AgentDNA, and updates the stored policy in the `agents` table (matched by org_id + agent_name). Fails if the caller's creator_did isn't a registered admin or if the AgentDNA update call fails."
       },
       "response": [
         {
@@ -373,16 +495,254 @@
       ]
     },
     {
-      "name": "Check Agent Whitelist",
+      "name": "Revoke Agent",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/agent-admin/v1/revoke-agent",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "agent-admin",
+            "v1",
+            "revoke-agent"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"agent_id\": \"{{agent_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Denylists an agent by setting `is_active` to false. Unknown agents return `status: false`."
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/revoke-agent",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "revoke-agent"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agent_id\": \"{{agent_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"Agent '<agent-did>' revoked successfully\",\n  \"data\": null\n}"
+        },
+        {
+          "name": "Not Found",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/revoke-agent",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "revoke-agent"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agent_id\": \"{{agent_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": false,\n  \"message\": \"No agent found with did '<agent-did>'\",\n  \"data\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "Safelist Agent",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/agent-admin/v1/safelist",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "agent-admin",
+            "v1",
+            "safelist"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"agent_id\": \"{{agent_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Safelists an agent by setting `is_active` to true. New agents start safelisted, so this is only needed to undo Revoke Agent. Unknown agents return `status: false`."
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/safelist",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "safelist"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agent_id\": \"{{agent_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"Agent '<agent-did>' safelisted successfully\",\n  \"data\": null\n}"
+        },
+        {
+          "name": "Not Found",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/safelist",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "safelist"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agent_id\": \"{{agent_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": false,\n  \"message\": \"No agent found with did '<agent-did>'\",\n  \"data\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "Check Agent Safelist",
       "request": {
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{base_url}}/agent-admin/v1/whitelist/{{did}}",
+          "raw": "{{base_url}}/agent-admin/v1/safelist/{{did}}",
           "host": ["{{base_url}}"],
-          "path": ["agent-admin", "v1", "whitelist", "{{did}}"]
+          "path": ["agent-admin", "v1", "safelist", "{{did}}"]
         },
-        "description": "Fetches a single agent by its DID, including the full policy text. Set the `did` collection variable to the agent's DID."
+        "description": "Returns whether an agent is safelisted (`data` is true or false). Only looks at agents; unknown DIDs return false. Set the `did` collection variable to the agent's DID."
       },
       "response": [
         {
@@ -391,45 +751,45 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/agent-admin/v1/whitelist/{{did}}",
+              "raw": "{{base_url}}/agent-admin/v1/safelist/{{did}}",
               "host": ["{{base_url}}"],
-              "path": ["agent-admin", "v1", "whitelist", "{{did}}"]
+              "path": ["agent-admin", "v1", "safelist", "{{did}}"]
             }
           },
           "status": "OK",
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"Agent retrieved\",\n  \"data\": {\n    \"did\": \"<agent-did>\",\n    \"agent_name\": \"agent-a\",\n    \"org_id\": \"org-1\",\n    \"deployer_did\": \"<admin-did>\",\n    \"policy\": \"<full policy text>\"\n  }\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"Agent <agent-did> safelist status retrieved\",\n  \"data\": true\n}"
         },
         {
-          "name": "Not Found",
+          "name": "Denylisted or Unknown",
           "originalRequest": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/agent-admin/v1/whitelist/{{did}}",
+              "raw": "{{base_url}}/agent-admin/v1/safelist/{{did}}",
               "host": ["{{base_url}}"],
-              "path": ["agent-admin", "v1", "whitelist", "{{did}}"]
+              "path": ["agent-admin", "v1", "safelist", "{{did}}"]
             }
           },
           "status": "OK",
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": false,\n  \"message\": \"No agent found with did '<agent-did>'\",\n  \"data\": null\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"Agent <agent-did> safelist status retrieved\",\n  \"data\": false\n}"
         }
       ]
     },
     {
-      "name": "Check Actors Whitelist",
+      "name": "Check Actors Safelist",
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": {
-          "raw": "{{base_url}}/agent-admin/v1/whitelist/check",
+          "raw": "{{base_url}}/agent-admin/v1/safelist/check",
           "host": ["{{base_url}}"],
-          "path": ["agent-admin", "v1", "whitelist", "check"]
+          "path": ["agent-admin", "v1", "safelist", "check"]
         },
         "body": {
           "mode": "raw",
@@ -438,7 +798,7 @@
             "raw": { "language": "json" }
           }
         },
-        "description": "Checks a batch of actor DIDs (agents, users or tools) in one call. Returns the DIDs split into `whitelist` and `blacklist`. Duplicates are dropped and unknown DIDs are blacklisted. The order of the returned DIDs is not guaranteed. An empty `dids` list is rejected with 422."
+        "description": "Checks a batch of actor DIDs (agents, users or tools) in one call. Returns the DIDs split into `safelist` and `denylist`. Duplicates are dropped and unknown DIDs are denylisted. The order of the returned DIDs is not guaranteed. An empty `dids` list is rejected with 422."
       },
       "response": [
         {
@@ -447,9 +807,9 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": {
-              "raw": "{{base_url}}/agent-admin/v1/whitelist/check",
+              "raw": "{{base_url}}/agent-admin/v1/safelist/check",
               "host": ["{{base_url}}"],
-              "path": ["agent-admin", "v1", "whitelist", "check"]
+              "path": ["agent-admin", "v1", "safelist", "check"]
             },
             "body": {
               "mode": "raw",
@@ -463,7 +823,381 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"Whitelist status retrieved for 2 actors\",\n  \"data\": {\n    \"whitelist\": [\n      \"<agent-did>\"\n    ],\n    \"blacklist\": [\n      \"<user-did>\"\n    ]\n  }\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"Safelist status retrieved for 2 actors\",\n  \"data\": {\n    \"safelist\": [\n      \"<agent-did>\"\n    ],\n    \"denylist\": [\n      \"<user-did>\"\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Register User",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/agent-admin/v1/users",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "agent-admin",
+            "v1",
+            "users"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"email\": \"user@example.com\",\n  \"api_key\": \"<user-api-key>\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Registers a user ID, creating the user on the first registration for an email. The same `email` and `api_key` can register several user IDs. A new ID takes the user's current status. An empty `user_id` is rejected with 422."
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"email\": \"user@example.com\",\n  \"api_key\": \"<user-api-key>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"user registered successfully\",\n  \"data\": null\n}"
+        },
+        {
+          "name": "Conflict",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"email\": \"user@example.com\",\n  \"api_key\": \"<user-api-key>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": false,\n  \"message\": \"failed to register user (id: <user-did>): The email is already registered with a different API key\",\n  \"data\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "List Users",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/agent-admin/v1/users",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "agent-admin",
+            "v1",
+            "users"
+          ]
+        },
+        "description": "Lists every user ID with its status."
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "users"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"users fetched successfully\",\n  \"data\": [\n    {\n      \"user_id\": \"<user-did>\",\n      \"is_active\": true\n    }\n  ]\n}"
+        },
+        {
+          "name": "No Users",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "users"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"no users found\",\n  \"data\": []\n}"
+        }
+      ]
+    },
+    {
+      "name": "Get User Status",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/agent-admin/v1/users/{{user_id}}/status",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "agent-admin",
+            "v1",
+            "users",
+            "{{user_id}}",
+            "status"
+          ]
+        },
+        "description": "Returns whether a user ID is safelisted (`data` is true or false). Unknown user IDs return false."
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/users/{{user_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "users",
+                "{{user_id}}",
+                "status"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"user status fetched successfully\",\n  \"data\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "Update User Status",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/agent-admin/v1/users/{{user_id}}/status",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "agent-admin",
+            "v1",
+            "users",
+            "{{user_id}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_active\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Safelists (`is_active: true`) or denylists (`is_active: false`) a single user ID, leaving the user's other IDs alone. An unknown user ID also returns `status: true`, but with `data: false`."
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/users/{{user_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "users",
+                "{{user_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"user is denylisted successfully\",\n  \"data\": true\n}"
+        },
+        {
+          "name": "Unknown User ID",
+          "originalRequest": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-admin/v1/users/{{user_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-admin",
+                "v1",
+                "users",
+                "{{user_id}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": true,\n  \"message\": \"user is denylisted successfully\",\n  \"data\": false\n}"
         }
       ]
     },
@@ -484,7 +1218,7 @@
             "raw": { "language": "json" }
           }
         },
-        "description": "Whitelists (`is_active: true`) or blacklists (`is_active: false`) a user by email. Sets `is_active` on the user and on all of their DIDs in one transaction. DIDs registered later take the user's current status. Unknown emails return `status: false`."
+        "description": "Safelists (`is_active: true`) or denylists (`is_active: false`) a user by email. Sets `is_active` on the user and on all of their DIDs in one transaction. DIDs registered later take the user's current status. Unknown emails return `status: false`."
       },
       "response": [
         {
@@ -509,7 +1243,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"user is blacklisted successfully\",\n  \"data\": true\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"user is denylisted successfully\",\n  \"data\": true\n}"
         },
         {
           "name": "Not Found",
@@ -554,7 +1288,7 @@
             "raw": { "language": "json" }
           }
         },
-        "description": "Registers a tool by storing its ID (DID) and name in the `tools` table. New tools start whitelisted. Idempotent: the same ID and name again is a no-op; the same ID with a different name fails. An empty `tool_id` or `tool_name` is rejected with 422."
+        "description": "Registers a tool by storing its ID (DID) and name in the `tools` table. New tools start safelisted. Idempotent: the same ID and name again is a no-op; the same ID with a different name fails. An empty `tool_id` or `tool_name` is rejected with 422."
       },
       "response": [
         {
@@ -624,7 +1358,7 @@
             "raw": { "language": "json" }
           }
         },
-        "description": "Whitelists (`is_active: true`) or blacklists (`is_active: false`) a tool. Unknown tool IDs return `status: false`."
+        "description": "Safelists (`is_active: true`) or denylists (`is_active: false`) a tool. Unknown tool IDs return `status: false`."
       },
       "response": [
         {
@@ -649,7 +1383,7 @@
           "code": 200,
           "_postman_previewlanguage": "json",
           "header": [{ "key": "Content-Type", "value": "application/json" }],
-          "body": "{\n  \"status\": true,\n  \"message\": \"tool is blacklisted successfully\",\n  \"data\": null\n}"
+          "body": "{\n  \"status\": true,\n  \"message\": \"tool is denylisted successfully\",\n  \"data\": null\n}"
         },
         {
           "name": "Not Found",
@@ -687,7 +1421,7 @@
           "host": ["{{base_url}}"],
           "path": ["agent-admin", "v1", "tools", "<tool-did>", "status"]
         },
-        "description": "Returns whether a tool is whitelisted (`data` is true or false). Unknown tool IDs return false."
+        "description": "Returns whether a tool is safelisted (`data` is true or false). Unknown tool IDs return false."
       },
       "response": [
         {

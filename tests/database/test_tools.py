@@ -19,7 +19,7 @@ def test_add_tool_stores_active_tool(test_pool):
 
 
 def test_add_tool_ignores_same_id_and_name(seed, test_pool):
-    # Re-registering is a no-op, so it doesn't re-whitelist a blacklisted tool either.
+    # Re-registering is a no-op, so it doesn't re-safelist a denylisted tool either.
     before = _rows(test_pool)
 
     db.add_tool(seed.inactive_tool, seed.inactive_tool_name)
@@ -40,12 +40,12 @@ def test_add_tool_rejects_same_id_with_new_name(seed, test_pool):
     "did_field, expected",
     [("active_tool", True), ("inactive_tool", False), ("unknown", False)],
 )
-def test_is_tool_whitelisted(seed, did_field, expected):
-    assert db.is_tool_whitelisted(getattr(seed, did_field)) is expected
+def test_is_tool_safelisted(seed, did_field, expected):
+    assert db.is_tool_safelisted(getattr(seed, did_field)) is expected
 
 
 def test_set_tool_active_status(seed):
     assert db.set_tool_active_status(seed.active_tool, False) is True
-    assert db.is_tool_whitelisted(seed.active_tool) is False
+    assert db.is_tool_safelisted(seed.active_tool) is False
 
     assert db.set_tool_active_status(seed.unknown, False) is False

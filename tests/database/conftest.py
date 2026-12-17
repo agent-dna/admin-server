@@ -70,7 +70,7 @@ class SeedData:
     user_api_key: str = "user-api-key"
     active_user: str = "bafybeiasb5vpmaounyilfuxbd3lryvosl4yefqrfahsb2esg46q6tu6y5q"
     inactive_user: str = "bafybeiemxf5abjwjbikoz4mc3a3dla6ual3jsgpdr4cjr3oz3evfyavhwq"
-    # A user blacklisted by email: the user and their only DID are inactive.
+    # A user denylisted by email: the user and their only DID are inactive.
     blocked_user_email: str = "blocked@example.com"
     blocked_user_api_key: str = "blocked-api-key"
     blocked_user: str = "bafybeibml5uieyxa5tufngvg7fgwbkwvlsuntwbxgtskoqynbt7wlchmfm"

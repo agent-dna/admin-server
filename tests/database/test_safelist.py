@@ -1,4 +1,4 @@
-"""Tests for the whitelist queries in db.py."""
+"""Tests for the safelist queries in db.py."""
 
 import pytest
 
@@ -9,12 +9,12 @@ import db
     "did_field, expected",
     [("active_agent", True), ("inactive_agent", False), ("unknown", False)],
 )
-def test_is_agent_whitelisted(seed, did_field, expected):
-    assert db.is_agent_whitelisted(getattr(seed, did_field)) is expected
+def test_is_agent_safelisted(seed, did_field, expected):
+    assert db.is_agent_safelisted(getattr(seed, did_field)) is expected
 
 
-def test_get_whitelisted_actors_checks_agents_users_and_tools(seed):
-    result = db.get_whitelisted_actors(
+def test_get_safelisted_actors_checks_agents_users_and_tools(seed):
+    result = db.get_safelisted_actors(
         [
             seed.active_agent,
             seed.inactive_agent,
