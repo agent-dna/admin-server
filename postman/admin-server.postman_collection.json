@@ -5,7 +5,16 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_postman_id": "a1f1c5d0-1d4f-4a4e-9b1d-admin-server-0001"
   },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "X-Service-Key", "type": "string" },
+      { "key": "value", "value": "{{service_api_key}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
   "variable": [
+    { "key": "service_api_key", "value": "", "type": "string" },
     { "key": "base_url", "value": "http://localhost:8000", "type": "string" },
     { "key": "creator_did", "value": "did:example:creator", "type": "string" },
     { "key": "org_id", "value": "org-1", "type": "string" },

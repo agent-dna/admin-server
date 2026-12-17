@@ -24,7 +24,8 @@ Test file names must be unique across folders.
 
 | Fixture | Gives you |
 |---|---|
-| `client` | A FastAPI `TestClient` for the app, without running its startup (no DB connection) |
+| `client` | A FastAPI `TestClient` for the app that sends a valid service key, without running its startup (no DB connection) |
+| `anonymous_client` | The same, but sending no service key |
 
 ### DB fixtures
 
@@ -51,6 +52,16 @@ We test behaviour that could realistically break, not every line. One test per b
 Each controller file also checks that a DB exception becomes `status: false` rather than a 500.
 
 ### Controllers
+
+#### Service key
+
+Covers the `X-Service-Key` check that applies to every endpoint.
+
+| Test | Checks |
+|---|---|
+| `test_endpoint_rejects_missing_key[<method>-<path>]` | Every endpoint returns 401 without a key; new endpoints are picked up automatically |
+| `test_rejects_wrong_key` | A wrong key returns 401 |
+| `test_startup_check_rejects_weak_key[missing\|too-short]` | The startup check raises if `SERVICE_API_KEY` is missing or under 64 characters |
 
 #### Admin endpoints
 

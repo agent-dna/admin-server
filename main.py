@@ -1,7 +1,7 @@
 import httpx
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import Depends, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
@@ -23,6 +23,7 @@ from schemas import (
     UpdateToolStatusRequest,
     BaseResponse
 )
+from security import check_service_key_config, require_service_key
 from services import (
     create_agent,
     register_admin,
@@ -48,13 +49,19 @@ from services import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    check_service_key_config()
     init_db()
     replay()  # reconcile `a`ny DB writes left pending by a prior failed/crashed run
     yield
     pool.close()
 
 
-app = FastAPI(title="Admin Server", version="0.1.0", lifespan=lifespan)
+app = FastAPI(
+    title="Admin Server",
+    version="0.1.0",
+    lifespan=lifespan,
+    dependencies=[Depends(require_service_key)],  # applies to every endpoint
+)
 
 app.add_middleware(
     CORSMiddleware,
