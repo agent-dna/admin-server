@@ -11,8 +11,9 @@ GET  /agent-admin/v1/safelist/{did}
 
 import json
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
+import httpx
 import pytest
 
 import recovery
@@ -118,14 +119,74 @@ def test_create_agent_db_failure_after_deploy_is_journaled(client, storage, deps
     assert record["payload"]["id"] == AGENT_ID
 
 
-def test_create_agent_cbac_precompute_failure(client, deps, monkeypatch):
+@pytest.fixture
+def cbac(monkeypatch):
+    """Enable CBAC, with its key set and its server mocked.
+
+    Set `answer` to the (HTTP status, JSON body) CBAC should reply with; the
+    requests it receives are collected in `requests`.
+    """
     monkeypatch.setattr(services.settings, "is_cbac_enabled", True)
-    monkeypatch.setattr(services, "_precompute_cbac_policy", AsyncMock(return_value=(False, "boom")))
+    monkeypatch.setattr(services.settings, "cbac_url", "http://cbac")
+    monkeypatch.setattr(services.settings, "cbac_policy_key", "cbac-key")
+
+    state = SimpleNamespace(
+        requests=[],
+        answer=(200, {"success": True, "message": "", "data": {"rejected": [], "unenforceable": []}}),
+    )
+
+    def handler(request):
+        state.requests.append(request)
+        status, body = state.answer
+        return httpx.Response(status, json=body)
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        services.httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    return state
+
+
+def test_create_agent_uploads_policy_to_cbac(client, deps, cbac):
+    body = client.post("/agent-admin/v1/create-agent", data=FORM, files=FILES).json()
+
+    assert body["status"] is True
+    [request] = cbac.requests
+    assert str(request.url) == "http://cbac/cbac/v2/policies"
+    assert request.headers["X-CBAC-Key"] == "cbac-key"
+    assert json.loads(request.content) == {"agent_id": AGENT_ID, "policy": POLICY.decode()}
+
+
+def test_create_agent_reports_policy_cbac_cannot_enforce(client, deps, cbac):
+    rejected = [{"tool": "close_issue", "reason": "no schema"}]
+    unenforceable = [{"source": "At most five a day.", "why": "A count over time."}]
+    cbac.answer = (200, {"success": True, "message": "", "data": {"rejected": rejected, "unenforceable": unenforceable}})
+
+    body = client.post("/agent-admin/v1/create-agent", data=FORM, files=FILES).json()
+
+    assert body["status"] is True
+    assert body["message"] == "Agent 'agent-a' created successfully; CBAC can't enforce 2 part(s) of the policy"
+
+
+def test_create_agent_cbac_error_returns_its_message(client, deps, cbac):
+    cbac.answer = (422, {"success": False, "message": "policy has no Tool Schema section", "data": None})
 
     body = client.post("/agent-admin/v1/create-agent", data=FORM, files=FILES).json()
 
     assert body["status"] is False
-    assert body["message"] == "CBAC policy precompute failed: boom"
+    assert body["message"] == "CBAC policy upload failed: policy has no Tool Schema section"
+
+
+def test_create_agent_missing_cbac_key(client, deps, cbac, monkeypatch):
+    monkeypatch.setattr(services.settings, "cbac_policy_key", "")
+
+    body = client.post("/agent-admin/v1/create-agent", data=FORM, files=FILES).json()
+
+    assert body["status"] is False
+    assert body["message"] == "CBAC policy upload failed: CBAC_POLICY_KEY is not set"
+    assert cbac.requests == []
 
 
 # --- update-agent-policies ---

@@ -23,5 +23,7 @@ class Settings:
     agentdna_config_dir: str = str(os.getenv("AGENTDNA_CONFIG_DIR", ""))
     is_cbac_enabled: bool = os.getenv("IS_CBAC_ENABLED", "false").strip().lower() in ("1", "true", "yes")
     cbac_url: str = os.getenv("CBAC_URL", "").rstrip("/")
+    # Key for CBAC's policy endpoints, sent as X-CBAC-Key.
+    cbac_policy_key: str = os.getenv("CBAC_POLICY_KEY", "").strip()
 
 settings = Settings()
