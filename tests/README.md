@@ -79,7 +79,7 @@ Covers `register-admin`, `login` and `update-password`. Rubix `Signer` / `RubixC
 
 #### Agent endpoints
 
-AgentDNA and DB functions are mocked. Policy files and recovery journal entries go to a temp dir.
+AgentDNA, the CBAC server and DB functions are mocked. Policy files and recovery journal entries go to a temp dir.
 
 | Test | Checks |
 |---|---|
@@ -87,7 +87,10 @@ AgentDNA and DB functions are mocked. Policy files and recovery journal entries 
 | `test_create_agent_unregistered_admin` | Fails before deploying; policy dir removed |
 | `test_create_agent_deploy_failure_cleans_up` | AgentDNA failure removes the policy dir and writes nothing to the DB |
 | `test_create_agent_db_failure_after_deploy_is_journaled` | DB failure after a successful deploy still succeeds and leaves a journal entry for replay |
-| `test_create_agent_cbac_precompute_failure` | With CBAC enabled, a precompute failure returns `status: false` |
+| `test_create_agent_uploads_policy_to_cbac` | With CBAC enabled, the policy goes to `POST /cbac/v2/policies` with the key from `CBAC_POLICY_KEY` |
+| `test_create_agent_reports_policy_cbac_cannot_enforce` | Rejected and unenforceable parts of the policy are counted in the success message |
+| `test_create_agent_cbac_error_returns_its_message` | A CBAC error returns `status: false` with CBAC's message |
+| `test_create_agent_missing_cbac_key` | A missing `CBAC_POLICY_KEY` fails without calling CBAC |
 | `test_update_agent_policies_updates_chain_and_db` | Updates the policy via AgentDNA, then in the DB by `(org_id, agent_name)` |
 | `test_update_agent_policies_unregistered_admin` | Fails before calling AgentDNA |
 | `test_update_agent_policies_chain_failure_skips_db` | AgentDNA failure leaves the DB untouched |

@@ -41,8 +41,9 @@ State lives in **Postgres** (`admin`, `agents`, `users`, `user_id` and `tools` t
    - `AGENTDNA_API_KEY`: API key passed to the AgentDNA SDK.
    - `AGENTDNA_CHAIN_URL`: chain URL passed to the AgentDNA SDK.
    - `AGENTDNA_CONFIG_DIR`: directory where the AgentDNA SDK keeps its config. The SDK's default is used if empty.
-   - `IS_CBAC_ENABLED`: set to `true` to precompute agent policies on the CBAC server when an agent is created or its policy updated. Defaults to `false`.
+   - `IS_CBAC_ENABLED`: set to `true` to upload agent policies to the CBAC server (`POST /cbac/v2/policies`) when an agent is created or its policy updated. Defaults to `false`.
    - `CBAC_URL`: base URL of the CBAC server. Required when `IS_CBAC_ENABLED` is `true`.
+   - `CBAC_POLICY_KEY`: CBAC's policy key, sent as `X-CBAC-Key`. Required when `IS_CBAC_ENABLED` is `true`. Copy it from the file at the CBAC server's `CBAC_POLICY_KEY_FILE`. When CBAC rotates its key, update this value and restart the admin server; uploads fail with 401 until then.
    - `DATABASE_URL`: PostgreSQL connection string, e.g. `postgresql://postgres:postgres@localhost:5432/admin_server`.
    - `SERVICE_API_KEY`: shared secret that callers must send on every request (see [Authentication](#authentication)). Must be at least 64 characters; the server refuses to start otherwise. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(96))"`.
    - `JWT_SECRET`: secret used to sign login JWTs (HS256). Must be a long, random string of at least 32 bytes of entropy. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. **Tokens signed with an empty/weak secret can be forged.**
@@ -240,7 +241,7 @@ Sample failure (admin not registered):
 
 > Note: creating the agent card is the commit point. If it succeeds but the Postgres write fails, the response is still `status: true` with a message noting that persistence was deferred — the record is journaled to `.log/` and reconciled on the next startup.
 >
-> If `IS_CBAC_ENABLED` is `true` and the CBAC precompute fails, the response is `status: false` even though the agent was created and recorded. `agent_id` and `agent_card_id` are still filled in.
+> If `IS_CBAC_ENABLED` is `true`, the policy is then uploaded to CBAC. It must be in CBAC's policy format, with a `Policy Instructions` and a `Tool Schema` section. If the upload fails, the response is `status: false` with CBAC's reason, even though the agent was created and recorded; `agent_id` and `agent_card_id` are still filled in. If CBAC accepts the policy but can't enforce parts of it, the success message says how many.
 
 ### POST `/agents`
 
@@ -331,7 +332,7 @@ Sample failure (admin not registered):
 }
 ```
 
-> Note: as with `/create-agent`, the on-chain update is the commit point. If it succeeds but the Postgres write fails or matches no record, the response is still `status: true` with a message saying so. If `IS_CBAC_ENABLED` is `true` and the CBAC precompute fails, the response is `status: false` even though the policy was updated.
+> Note: as with `/create-agent`, the on-chain update is the commit point. If it succeeds but the Postgres write fails or matches no record, the response is still `status: true` with a message saying so. If `IS_CBAC_ENABLED` is `true`, the new policy is uploaded to CBAC as with `/create-agent`. If the upload fails, the response is `status: false` even though the policy was updated.
 
 ### POST `/revoke-agent`
 

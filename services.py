@@ -57,22 +57,40 @@ async def _write_policy(policy: UploadFile, target: Path) -> None:
     target.write_bytes(contents)
 
 
-async def _precompute_cbac_policy(agent_id: str, policy_content: str) -> tuple[bool, str]:
-    url = f"{settings.cbac_url}/cbac/v1/policies/precompute"
+async def _upload_cbac_policy(agent_id: str, policy_content: str) -> tuple[bool, str]:
+    """Upload an agent's policy to CBAC, which parses it into the rules it enforces.
+
+    Returns (True, note) on success, where note is empty or says how many parts of
+    the policy CBAC can't enforce, and (False, reason) on failure.
+    """
+    if not settings.cbac_policy_key:
+        return False, "CBAC_POLICY_KEY is not set"
+
     try:
-        async with httpx.AsyncClient(timeout=100) as client:
+        # CBAC parses the policy with an LLM, which can take a while.
+        async with httpx.AsyncClient(timeout=300) as client:
             response = await client.post(
-                url, json={"agent_id": agent_id, "policy": policy_content}
+                f"{settings.cbac_url}/cbac/v2/policies",
+                json={"agent_id": agent_id, "policy": policy_content},
+                headers={"X-CBAC-Key": settings.cbac_policy_key},
             )
-            response.raise_for_status()
-            body = response.json()
     except Exception as exc:
         return False, f"Failed to reach CBAC server: {exc}"
 
-    if not body.get("success"):
-        return False, body.get("message", "CBAC policy precompute failed")
+    # Errors come back with a JSON message too, so read the body before the status.
+    try:
+        body = response.json()
+    except ValueError:
+        return False, f"Invalid response from CBAC server (HTTP {response.status_code})"
 
-    return True, body.get("message", "CBAC policy precompute succeeded")
+    if not body.get("success"):
+        return False, body.get("message") or f"HTTP {response.status_code}"
+
+    version = body.get("data") or {}
+    not_enforced = len(version.get("rejected") or []) + len(version.get("unenforceable") or [])
+    if not_enforced:
+        return True, f"; CBAC can't enforce {not_enforced} part(s) of the policy"
+    return True, ""
 
 
 async def create_agent(
@@ -138,12 +156,13 @@ async def create_agent(
                 agent_card_id,
             )
 
+        cbac_note = ""
         if settings.is_cbac_enabled:
-            cbac_ok, cbac_message = await _precompute_cbac_policy(agent_id, policy_content)
+            cbac_ok, cbac_note = await _upload_cbac_policy(agent_id, policy_content)
             if not cbac_ok:
-                return False, f"CBAC policy precompute failed: {cbac_message}", agent_id, agent_card_id
+                return False, f"CBAC policy upload failed: {cbac_note}", agent_id, agent_card_id
 
-        return True, f"Agent '{agent_name}' created successfully", agent_id, agent_card_id
+        return True, f"Agent '{agent_name}' created successfully{cbac_note}", agent_id, agent_card_id
     except Exception as exc:
         shutil.rmtree(agent_dir, ignore_errors=True)
         return False, f"Failed to register agent with AgentDNA: {exc}", "", ""
@@ -284,12 +303,13 @@ async def update_agent_policies(
             f"Policy for agent '{agent_name}' updated on-chain, but no matching DB record was found to update",
         )
 
+    cbac_note = ""
     if settings.is_cbac_enabled:
-        cbac_ok, cbac_message = await _precompute_cbac_policy(agent_id, policy_content)
+        cbac_ok, cbac_note = await _upload_cbac_policy(agent_id, policy_content)
         if not cbac_ok:
-            return False, f"CBAC policy precompute failed: {cbac_message}"
+            return False, f"CBAC policy upload failed: {cbac_note}"
 
-    return True, f"Policy for agent '{agent_name}' updated successfully"
+    return True, f"Policy for agent '{agent_name}' updated successfully{cbac_note}"
 
 async def list_agents() -> tuple[bool, str, list[dict[str, str]]]:
     try:
