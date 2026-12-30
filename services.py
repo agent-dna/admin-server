@@ -27,9 +27,9 @@ from db import (
     _set_user_active_status_by_email,
     _get_user_active_status,
     _get_all_users,
-    add_tool,
-    is_tool_safelisted,
-    set_tool_active_status,
+    add_admin_service,
+    is_admin_service_safelisted,
+    set_admin_service_active_status,
 )
 from recovery import journal, clear
 from security import hash_password, verify_password, create_access_token
@@ -407,32 +407,32 @@ async def get_users() -> tuple[bool, List[Any], str]:
         return False, [], f"error occured while fetching users: {exc}"
 
 
-async def register_tool(tool_id: str, tool_name: str) -> tuple[bool, str]:
+async def register_admin_service(did: str, name: str, type: str) -> tuple[bool, str]:
     try:
-        add_tool(tool_id, tool_name)
+        add_admin_service(did, name, type)
     except Exception as exc:
-        return False, f"failed to register tool (id: {tool_id}): {exc}"
+        return False, f"failed to register admin service (id: {did}): {exc}"
 
-    return True, f"tool '{tool_name}' registered successfully"
+    return True, f"admin service '{name}' registered successfully"
 
 
-async def tool_safelist(tool_id: str) -> tuple[bool, str, bool]:
+async def admin_service_safelist(did: str) -> tuple[bool, str, bool]:
     try:
-        is_safelisted = is_tool_safelisted(tool_id)
+        is_safelisted = is_admin_service_safelisted(did)
     except Exception as exc:
-        return False, f"failed to get tool status: {exc}", False
+        return False, f"failed to get admin service status: {exc}", False
 
-    return True, "tool status fetched successfully", is_safelisted
+    return True, "admin service status fetched successfully", is_safelisted
 
 
-async def update_tool_status(tool_id: str, is_active: bool) -> tuple[bool, str]:
+async def update_admin_service_status(did: str, is_active: bool) -> tuple[bool, str]:
     try:
-        updated = set_tool_active_status(tool_id, is_active)
+        updated = set_admin_service_active_status(did, is_active)
     except Exception as exc:
-        return False, f"failed to set tool status: {exc}"
+        return False, f"failed to set admin service status: {exc}"
 
     if not updated:
-        return False, f"no tool found with ID '{tool_id}'"
+        return False, f"no admin service found with ID '{did}'"
 
     result_str = "safelisted" if is_active else "denylisted"
-    return True, f"tool is {result_str} successfully"
+    return True, f"admin service is {result_str} successfully"

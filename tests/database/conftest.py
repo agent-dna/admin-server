@@ -74,10 +74,10 @@ class SeedData:
     blocked_user_email: str = "blocked@example.com"
     blocked_user_api_key: str = "blocked-api-key"
     blocked_user: str = "bafybeibml5uieyxa5tufngvg7fgwbkwvlsuntwbxgtskoqynbt7wlchmfm"
-    active_tool: str = "bafybeihkoviema7g3gxyt6la7vd5ho32ictqbilu3wnlo3rs7ewhnp7lly"
-    active_tool_name: str = "search-tool"
-    inactive_tool: str = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy"
-    inactive_tool_name: str = "fetch-tool"
+    active_admin_service: str = "bafybeihkoviema7g3gxyt6la7vd5ho32ictqbilu3wnlo3rs7ewhnp7lly"
+    active_admin_service_name: str = "adna-gateway"
+    inactive_admin_service: str = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy"
+    inactive_admin_service_name: str = "old-gateway"
     # Not inserted anywhere.
     unknown: str = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"
 
@@ -134,10 +134,10 @@ def seed(test_pool) -> SeedData:
         )
         conn.execute(
             """
-            INSERT INTO tools (tool_id, tool_name, is_active)
-            VALUES (%s, %s, TRUE),
-                   (%s, %s, FALSE)
+            INSERT INTO admin_services (did, name, type, is_active)
+            VALUES (%s, %s, 'admin:gateway', TRUE),
+                   (%s, %s, 'admin:gateway', FALSE)
             """,
-            (data.active_tool, data.active_tool_name, data.inactive_tool, data.inactive_tool_name),
+            (data.active_admin_service, data.active_admin_service_name, data.inactive_admin_service, data.inactive_admin_service_name),
         )
     return data

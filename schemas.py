@@ -37,7 +37,7 @@ class SafelistAgentRequest(BaseModel):
 
 
 class CheckSafelistRequest(BaseModel):
-    dids: list[str] = Field(..., min_length=1, description="DIDs of the actors (agents, users or tools) to check")
+    dids: list[str] = Field(..., min_length=1, description="DIDs of the actors (agents, users or admin services) to check")
 
 
 class CreateAgentResponse(BaseModel):
@@ -53,13 +53,14 @@ class RegisterUserRequest(BaseModel):
     api_key: str = Field(..., description="User API Key")
 
 
-class RegisterToolRequest(BaseModel):
-    tool_id: str = Field(..., min_length=1, description="DID of the tool")
-    tool_name: str = Field(..., min_length=1, description="Name of the tool")
+class RegisterAdminServiceRequest(BaseModel):
+    did: str = Field(..., min_length=1, description="DID of the admin service")
+    name: str = Field(..., min_length=1, description="Name of the admin service")
+    type: str = Field(..., min_length=1, description="Actor type of the admin service, e.g. admin:gateway")
 
 
-class UpdateToolStatusRequest(BaseModel):
-    is_active: bool = Field(..., description="True to safelist the tool, false to denylist it")
+class UpdateAdminServiceStatusRequest(BaseModel):
+    is_active: bool = Field(..., description="True to safelist the admin service, false to denylist it")
 
 
 class UpdateUserStatusRequest(BaseModel):

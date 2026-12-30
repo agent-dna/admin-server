@@ -4,15 +4,15 @@ Admin server to manage deployed agents.
 
 ## Overview
 
-A service that registers admins, agents, users and tools, manages agent policies, and keeps the safelist of actors that are allowed to take part in a workflow.
+A service that registers admins, agents, users and admin services, manages agent policies, and keeps the safelist of actors that are allowed to take part in a workflow.
 
 - **Admins** sign up with a username, organization, email and password (stored salted + hashed with bcrypt) and receive a Rubix DID. They can log in to obtain a JWT.
 - **Agents** are created by a registered admin: the policy file is uploaded via multipart form data, stored on disk under `policy_store/<org_id>/<agent_name>/` with a UUID4 suffix (extension preserved), the agent card is created via AgentDNA, and the agent is recorded in Postgres.
 - **Users** are identified by email and API key, and can own several user IDs.
-- **Tools** are registered with an ID and a name.
-- **Safelist**: every agent, user ID and tool has an `is_active` flag. Active actors are safelisted, inactive or unknown ones are denylisted. Services query this before trusting an actor.
+- **Admin services**, such as the ADNA Gateway, are registered with a DID, a name and a type (`admin:gateway`).
+- **Safelist**: every agent, user ID and admin service has an `is_active` flag. Active actors are safelisted, inactive or unknown ones are denylisted. Services query this before trusting an actor.
 
-State lives in **Postgres** (`admin`, `agents`, `users`, `user_id` and `tools` tables). For agent cards and policies, the blockchain is the authoritative, append-only commit point and Postgres is a derived index: when a chain write succeeds but the follow-up DB write fails, the write stays journaled in `.log/` and is reconciled automatically on the next startup.
+State lives in **Postgres** (`admin`, `agents`, `users`, `user_id` and `admin_services` tables). For agent cards and policies, the blockchain is the authoritative, append-only commit point and Postgres is a derived index: when a chain write succeeds but the follow-up DB write fails, the write stays journaled in `.log/` and is reconciled automatically on the next startup.
 
 ## Requirements
 
@@ -386,7 +386,7 @@ Response: `AgentResponse` (`data` is `null`). An unknown agent gives the same fa
 
 ### GET `/safelist/{did}`
 
-Returns whether an agent is safelisted. It only looks at agents, so use `/safelist/check` for users and tools. Unknown DIDs return `false`.
+Returns whether an agent is safelisted. It only looks at agents, so use `/safelist/check` for users and admin services. Unknown DIDs return `false`.
 
 Response: `AgentResponse` with `data` set to the safelist status.
 
@@ -400,7 +400,7 @@ Response: `AgentResponse` with `data` set to the safelist status.
 
 ### POST `/safelist/check`
 
-Checks a batch of actor DIDs (agents, users or tools) in one call. A DID is safelisted if it is an active agent in `agents`, an active user DID in `user_id`, or an active tool in `tools`. Duplicates are dropped and unknown DIDs are denylisted. The order of the returned DIDs is not guaranteed.
+Checks a batch of actor DIDs (agents, users or admin services) in one call. A DID is safelisted if it is an active agent in `agents`, an active user DID in `user_id`, or an active admin service in `admin_services`. Duplicates are dropped and unknown DIDs are denylisted. The order of the returned DIDs is not guaranteed.
 
 Request type: `application/json`
 
@@ -539,79 +539,70 @@ If the email is unknown:
 }
 ```
 
-### POST `/tools/register`
+### POST `/admin-services/register`
 
-Registers a tool by storing `(tool_id, tool_name)` in the `tools` table. New tools start safelisted (`is_active` true).
+Registers an admin service by storing `(did, name, type)` in the `admin_services` table. New admin services start safelisted (`is_active` true).
 
-The call is idempotent: registering the same `(tool_id, tool_name)` again succeeds and changes nothing (a denylisted tool stays denylisted). Registering a known `tool_id` with a different name fails.
+The call is safe to repeat: a new name or type replaces the old one, and `is_active` is left as it is, so a denylisted admin service stays denylisted.
 
 Request type: `application/json`
 
 Request body:
 
-- `tool_id` (string): DID of the tool. Must not be empty.
-- `tool_name` (string): name of the tool. Must not be empty.
+- `did` (string): DID of the admin service. Must not be empty.
+- `name` (string): name of the admin service. Must not be empty.
+- `type` (string): AgentDNA actor type of the admin service, e.g. `admin:gateway`. Must not be empty.
 
 Response: `BaseResponse` (same shape as `AgentResponse`), `data` is `null`.
 
 ```json
 {
   "status": true,
-  "message": "tool 'search-tool' registered successfully",
+  "message": "admin service 'adna-gateway' registered successfully",
   "data": null
 }
 ```
 
-If the tool ID is already registered with a different name:
+### PATCH `/admin-services/{did}/status`
 
-```json
-{
-  "status": false,
-  "message": "failed to register tool (id: <tool-did>): tool with ID '<tool-did>' is already registered as 'web-search'",
-  "data": null
-}
-```
-
-### PATCH `/tools/{tool_id}/status`
-
-Safelists or denylists a tool by setting its `is_active` flag.
+Safelists or denylists an admin service by setting its `is_active` flag.
 
 Request type: `application/json`
 
 Request body:
 
-- `is_active` (bool): `true` to safelist the tool, `false` to denylist it.
+- `is_active` (bool): `true` to safelist the admin service, `false` to denylist it.
 
 Response: `BaseResponse`, `data` is `null`.
 
 ```json
 {
   "status": true,
-  "message": "tool is denylisted successfully",
+  "message": "admin service is denylisted successfully",
   "data": null
 }
 ```
 
-If the tool ID is unknown:
+If the DID is unknown:
 
 ```json
 {
   "status": false,
-  "message": "no tool found with ID '<tool-did>'",
+  "message": "no admin service found with ID '<admin-service-did>'",
   "data": null
 }
 ```
 
-### GET `/tools/{tool_id}/status`
+### GET `/admin-services/{did}/status`
 
-Returns whether a tool is safelisted. Unknown tool IDs return `false`.
+Returns whether an admin service is safelisted. Unknown DIDs return `false`.
 
 Response: `BaseResponse` with `data` set to the safelist status.
 
 ```json
 {
   "status": true,
-  "message": "tool status fetched successfully",
+  "message": "admin service status fetched successfully",
   "data": true
 }
 ```
@@ -628,7 +619,7 @@ Docker must be running: DB tests start a throwaway Postgres container via [testc
 
 - `main.py`: FastAPI app, lifespan (DB init + recovery replay), and route handlers
 - `schemas.py`: Pydantic request and response models
-- `services.py`: business logic for admins, agents, policies, login, users, tools, and the safelist
+- `services.py`: business logic for admins, agents, policies, login, users, admin services, and the safelist
 - `db.py`: Postgres connection pool, schema, and queries
 - `security.py`: service key check, bcrypt password hashing and JWT creation
 - `recovery.py`: write-ahead reconciliation journal for chain → Postgres writes
@@ -651,5 +642,5 @@ Notes:
 
 - Set `service_api_key` in the environment to your `SERVICE_API_KEY`; the collection sends it on every request.
 - For multipart requests (`create-agent`, `update-agent-policies`), set the `policy` form field to a file from your disk before sending.
-- Set `agent_id`, `user_id` and `did` before running requests that use them. In the tool requests, replace `<tool-did>` with a tool's ID.
+- Set `agent_id`, `user_id` and `did` before running requests that use them. In the admin service requests, replace `<admin-service-did>` with an admin service's ID.
 - The **Login** request saves the returned JWT into the `jwt_token` collection variable via a test script. No admin server endpoint reads it; it's there for calling other services that accept the token.

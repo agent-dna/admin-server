@@ -19,8 +19,8 @@ from schemas import (
     RegisterUserRequest,
     UpdateUserStatusRequest,
     UpdateUserStatusByEmailRequest,
-    RegisterToolRequest,
-    UpdateToolStatusRequest,
+    RegisterAdminServiceRequest,
+    UpdateAdminServiceStatusRequest,
     BaseResponse
 )
 from security import check_service_key_config, require_service_key
@@ -41,9 +41,9 @@ from services import (
     update_user_status_by_email,
     get_user_status,
     get_users,
-    register_tool,
-    tool_safelist,
-    update_tool_status,
+    register_admin_service,
+    admin_service_safelist,
+    update_admin_service_status,
 )
 
 
@@ -193,21 +193,21 @@ async def get_users_endpoint():
     return BaseResponse(status=status, message=message, data=users)
 
 
-@app.post("/agent-admin/v1/tools/register", response_model=BaseResponse)
-async def register_tool_endpoint(payload: RegisterToolRequest) -> BaseResponse:
-    status, message = await register_tool(payload.tool_id, payload.tool_name)
+@app.post("/agent-admin/v1/admin-services/register", response_model=BaseResponse)
+async def register_admin_service_endpoint(payload: RegisterAdminServiceRequest) -> BaseResponse:
+    status, message = await register_admin_service(payload.did, payload.name, payload.type)
     return BaseResponse(status=status, message=message, data=None)
 
 
-@app.patch("/agent-admin/v1/tools/{tool_id}/status", response_model=BaseResponse)
-async def update_tool_status_endpoint(tool_id: str, payload: UpdateToolStatusRequest) -> BaseResponse:
-    status, message = await update_tool_status(tool_id, payload.is_active)
+@app.patch("/agent-admin/v1/admin-services/{did}/status", response_model=BaseResponse)
+async def update_admin_service_status_endpoint(did: str, payload: UpdateAdminServiceStatusRequest) -> BaseResponse:
+    status, message = await update_admin_service_status(did, payload.is_active)
     return BaseResponse(status=status, message=message, data=None)
 
 
-@app.get("/agent-admin/v1/tools/{tool_id}/status", response_model=BaseResponse)
-async def get_tool_status_endpoint(tool_id: str) -> BaseResponse:
-    status, message, is_safelisted = await tool_safelist(tool_id)
+@app.get("/agent-admin/v1/admin-services/{did}/status", response_model=BaseResponse)
+async def get_admin_service_status_endpoint(did: str) -> BaseResponse:
+    status, message, is_safelisted = await admin_service_safelist(did)
     return BaseResponse(status=status, message=message, data=is_safelisted)
 
 
