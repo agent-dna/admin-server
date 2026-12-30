@@ -41,9 +41,10 @@ CREATE TABLE IF NOT EXISTS user_id (
     is_active BOOL NOT NULL DEFAULT TRUE
 );
 
-CREATE TABLE IF NOT EXISTS tools (
-    tool_id   TEXT PRIMARY KEY,
-    tool_name TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS admin_services (
+    did       TEXT PRIMARY KEY,
+    name      TEXT NOT NULL,
+    type      TEXT NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE
 );
 """
@@ -56,9 +57,6 @@ class AgentConflictError(Exception):
 class AdminConflictError(Exception):
     pass
 
-
-class ToolConflictError(Exception):
-    pass
 
 def migrate_db() -> None:
     with pool.connection() as conn:
@@ -200,7 +198,7 @@ def is_agent_safelisted(did: str) -> bool:
 def get_safelisted_actors(dids: List[str]) -> set[str]:
     """Return the subset of dids that are safelisted (is_active), in one query.
 
-    Actors are agents, users and tools, so the agents, user_id and tools tables are checked.
+    Actors are agents, users and admin services (such as the ADNA Gateway), so the agents, user_id and admin_services tables are checked.
     """
     with pool.connection() as conn:
         rows = conn.execute(
@@ -209,7 +207,7 @@ def get_safelisted_actors(dids: List[str]) -> set[str]:
             UNION
             SELECT id FROM user_id WHERE id = ANY(%(dids)s) AND is_active
             UNION
-            SELECT tool_id FROM tools WHERE tool_id = ANY(%(dids)s) AND is_active
+            SELECT did FROM admin_services WHERE did = ANY(%(dids)s) AND is_active
             """,
             {"dids": dids},
         ).fetchall()
@@ -384,48 +382,42 @@ def _get_all_users() -> List[Any]:
     return user_ids
 
 
-def add_tool(tool_id: str, tool_name: str) -> None:
-    """Register a tool.
+def add_admin_service(did: str, name: str, type: str) -> None:
+    """Register an admin service.
 
-    Idempotent: registering the same (tool_id, tool_name) again does nothing.
-    Raises ToolConflictError if the tool ID is registered with a different name.
+    type: its AgentDNA actor type, e.g. "admin:gateway".
+    Safe to repeat: a new name or type replaces the old one, and is_active is
+    left as it is, so a denylisted admin service stays denylisted.
     """
     with pool.connection() as conn:
         conn.execute(
             """
-            INSERT INTO tools (tool_id, tool_name)
-            VALUES (%s, %s)
-            ON CONFLICT (tool_id) DO NOTHING
+            INSERT INTO admin_services (did, name, type)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (did) DO UPDATE SET name = EXCLUDED.name, type = EXCLUDED.type
             """,
-            (tool_id, tool_name),
+            (did, name, type),
         )
-        row = conn.execute(
-            "SELECT tool_name FROM tools WHERE tool_id = %s",
-            (tool_id,),
-        ).fetchone()
-
-    if row[0] != tool_name:
-        raise ToolConflictError(f"tool with ID '{tool_id}' is already registered as '{row[0]}'")
 
 
-def is_tool_safelisted(tool_id: str) -> bool:
-    """Return True if the tool is safelisted (is_active), False otherwise."""
+def is_admin_service_safelisted(did: str) -> bool:
+    """Return True if the admin service is safelisted (is_active), False otherwise."""
     with pool.connection() as conn:
         row = conn.execute(
-            "SELECT is_active FROM tools WHERE tool_id = %s",
-            (tool_id,),
+            "SELECT is_active FROM admin_services WHERE did = %s",
+            (did,),
         ).fetchone()
     return row[0] if row else False
 
 
-def set_tool_active_status(tool_id: str, is_active: bool) -> bool:
-    """Set a tool's is_active flag.
+def set_admin_service_active_status(did: str, is_active: bool) -> bool:
+    """Set an admin service's is_active flag.
 
-    Returns True if a row was updated, False if no matching tool exists.
+    Returns True if a row was updated, False if no matching admin service exists.
     """
     with pool.connection() as conn:
         cur = conn.execute(
-            "UPDATE tools SET is_active = %s WHERE tool_id = %s",
-            (is_active, tool_id),
+            "UPDATE admin_services SET is_active = %s WHERE did = %s",
+            (is_active, did),
         )
     return cur.rowcount > 0

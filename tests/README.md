@@ -41,7 +41,7 @@ Test file names must be unique across folders.
 | `user_email`, `user_api_key` | One safelisted user in `users` |
 | `active_user` / `inactive_user` | That user's DIDs in `user_id`, `is_active` true / false |
 | `blocked_user_email`, `blocked_user_api_key`, `blocked_user` | A denylisted user (`users.is_active` false) and their one DID, also inactive |
-| `active_tool` / `inactive_tool` (+ `_name`) | Tools in `tools`, `is_active` true / false |
+| `active_admin_service` / `inactive_admin_service` (+ `_name`) | Admin services in `admin_services`, `is_active` true / false |
 | `unknown` | A DID that isn't in any table |
 
 Add to `SeedData` and the `seed` fixture when a new test needs more rows, rather than inserting rows inside the test.
@@ -111,18 +111,17 @@ AgentDNA, the CBAC server and DB functions are mocked. Policy files and recovery
 | `test_get_user_status` | Returns the user DID's status |
 | `test_list_users[some\|none]` | Returns the list; empty list says "no users found" |
 
-#### Tool endpoints
+#### Admin service endpoints
 
-Covers `POST /agent-admin/v1/tools/register` and `PATCH` / `GET /agent-admin/v1/tools/{tool_id}/status`.
+Covers `POST /agent-admin/v1/admin-services/register` and `PATCH` / `GET /agent-admin/v1/admin-services/{did}/status`.
 
 | Test | Checks |
 |---|---|
-| `test_register_tool_stores_tool` | `add_tool` gets `(tool_id, tool_name)`; success message names the tool |
-| `test_register_tool_conflict` | A conflict (tool ID registered with another name) returns `status: false` with the reason |
-| `test_register_tool_rejects_empty_field[tool_id\|tool_name]` | An empty ID or name is rejected with 422 |
-| `test_update_tool_status[True\|False]` | Sets the flag; message says safelisted / denylisted |
-| `test_update_tool_status_unknown_tool` | Unknown tool ID returns `status: false` |
-| `test_get_tool_status` | Returns the tool's safelist status |
+| `test_register_admin_service_stores_it` | `add_admin_service` gets `(did, name, type)`; success message names the admin service |
+| `test_register_admin_service_rejects_empty_or_missing_field[did\|name\|type]` | An empty or missing DID, name or type is rejected with 422 |
+| `test_update_admin_service_status[True\|False]` | Sets the flag; message says safelisted / denylisted |
+| `test_update_admin_service_status_unknown_admin_service` | Unknown DID returns `status: false` |
+| `test_get_admin_service_status` | Returns the admin service's safelist status |
 
 #### Batch safelist check
 
@@ -170,19 +169,18 @@ Covers `POST /agent-admin/v1/safelist/check`.
 | `test_set_user_active_status_by_email` | Sets `is_active` on the user and all their DIDs, leaving other users alone; unknown email → `False` |
 | `test_get_all_users` | Lists every user DID with its status |
 
-#### Tools
+#### Admin services
 
 | Test | Checks |
 |---|---|
-| `test_add_tool_stores_active_tool` | Stores the ID and name; new tools start active |
-| `test_add_tool_ignores_same_id_and_name` | Re-registering the same ID and name is a no-op (a denylisted tool stays denylisted) |
-| `test_add_tool_rejects_same_id_with_new_name` | Raises `ToolConflictError` and leaves the existing tool unchanged |
-| `test_is_tool_safelisted[active\|inactive\|unknown]` | `True` / `False` / `False` |
-| `test_set_tool_active_status` | Flips `is_active`; unknown tool ID → `False` |
+| `test_add_admin_service_stores_active_admin_service` | Stores the DID, name and type; new admin services start active |
+| `test_add_admin_service_again_updates_only_name_and_type` | Re-registering updates the name and type; a denylisted admin service stays denylisted |
+| `test_is_admin_service_safelisted[active\|inactive\|unknown]` | `True` / `False` / `False` |
+| `test_set_admin_service_active_status` | Flips `is_active`; unknown DID → `False` |
 
 #### Safelist
 
 | Test | Checks |
 |---|---|
 | `test_is_agent_safelisted[active\|inactive\|unknown]` | `True` / `False` / `False` |
-| `test_get_safelisted_actors_checks_agents_users_and_tools` | Returns active DIDs from `agents`, `user_id` and `tools`; inactive and unknown DIDs are excluded |
+| `test_get_safelisted_actors_checks_agents_users_and_admin_services` | Returns active DIDs from `agents`, `user_id` and `admin_services`; inactive and unknown DIDs are excluded |
